@@ -1,9 +1,11 @@
-mod tracker;
-use tracker::add;
-
 mod storage;
-use storage::load_movements;
-use storage::save_movements;
+mod tracker;
+
+use tracker::add;
+use tracker::list_m;
+use tracker::summary;
+use tracker::delete;
+
 
 fn main() {
     
@@ -17,12 +19,36 @@ fn main() {
 
     // `vec!` lista dinámica que puede creacer o encogerse. Vector, similar a una lista `[]`
     let movimientos = vec![movimiento];
-    save_movements(&movimientos);
+    
+    println!("{movimientos:?}");
+ 
+ 
+    println!("");
 
+    let listado = list_m();
+
+    //println!("{listado:?}");
+    
+    let sumas = summary(2026, 2);
+
+    println!("{sumas:?}");
+
+    println!("");
+    println!("Borrado");
+
+    
+
+    match delete(76) {
+    Ok(true) => println!("Registro eliminado"),
+    Ok(false) => println!("No se encontró registro"),
+    Err(e) => eprintln!("Error al acceder al archivo: {e}"),
+}
+    /* save_movements(&movimientos);
+    
     println!("Movimientos guardados en movements.json");
 
     let data = load_movements();
-    println!("{data:?}")
+    println!("{data:?}") */
 
     /* let id = next_id(); */
     /* println!("{id:?}"); */
