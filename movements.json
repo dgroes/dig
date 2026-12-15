@@ -404,5 +404,26 @@
     "description": "Helado",
     "category": "Snack",
     "amount": 640
+  },
+  {
+    "id": 78,
+    "date": "2026-01-12",
+    "description": "Helado",
+    "category": "Snack",
+    "amount": 640
+  },
+  {
+    "id": 79,
+    "date": "2026-01-12",
+    "description": "Helado",
+    "category": "Snack",
+    "amount": 640
+  },
+  {
+    "id": 80,
+    "date": "2026-01-12",
+    "description": "Helado",
+    "category": "Snack",
+    "amount": 640
   }
 ]

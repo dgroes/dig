@@ -77,3 +77,13 @@ pub fn delete(id: u64) -> Result<bool, io::Error> {
 
     Ok(deleted)
 }
+
+/* pub fn edit(
+    id: u64,
+    new_date: Option<String>,
+    new_desc: Option<String>,
+    new_amount: Option<i64>,
+) -> Result<bool, io: Error> {
+    print()
+}
+ */
