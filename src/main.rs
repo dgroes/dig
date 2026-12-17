@@ -1,10 +1,16 @@
 mod storage;
 mod tracker;
+mod budget;
+mod utils;
 
 use tracker::add;
 use tracker::list_m;
 use tracker::summary;
 use tracker::delete;
+use tracker::edit;
+use tracker::reindex;
+
+use budget::add as another_add;
 
 
 fn main() {
@@ -35,13 +41,20 @@ fn main() {
 
     println!("");
     println!("Borrado");
-
+ 
+    let result = edit(19, Some(String::from("2026-05-12")), Some(String::from("Preservativos")),  Some(String::from("value")),Some(63454));
+    println!("{result:?}");
     
+    reindex();
+
+    another_add(2025, 11, 3, 300000);
+
 
     match delete(76) {
     Ok(true) => println!("Registro eliminado"),
     Ok(false) => println!("No se encontró registro"),
     Err(e) => eprintln!("Error al acceder al archivo: {e}"),
+
 }
     /* save_movements(&movimientos);
     
