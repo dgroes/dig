@@ -1,7 +1,6 @@
-use chrono::{Datelike, NaiveDate};
+use chrono::{Datelike, NaiveDate, Local};
 use serde::{Deserialize, Serialize};
-use std::fs;
-use std::io::{self, ErrorKind};
+use std::io::{self};
 
 use crate::storage::{load_movements, save_movements};
 use crate::utils::{next_id, HasId};
@@ -16,6 +15,7 @@ pub struct Movement {
     pub description: String,
     pub category: String,
     pub amount: i64,
+    pub created_at: String
 }
 
 
@@ -32,6 +32,7 @@ pub fn add(date: String, description: String, category: String, amount: i64) -> 
         description,
         category,
         amount,
+        created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
     };
 
     let mut movements = load_movements().unwrap_or_default();
@@ -130,8 +131,4 @@ pub fn reindex() -> Result<bool, io::Error> {
     // OK(true): Compartimento de éxito, que guarda un bool
     // Err(io::Error) el compartimento de fallo, que guarde un error de entrada/salida (como "no se eencontró el archivo", "disco lleno", etc)
     Ok(true)
-}
-
-pub fn add_budget(year:u32, month:u32, day:u32){
-
 }

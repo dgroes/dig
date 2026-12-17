@@ -1,44 +1,10 @@
 [
   {
     "id": 1,
-    "date": "2026-05-12",
-    "description": "Preservativos",
-    "category": "value",
-    "amount": 63454
-  },
-  {
-    "id": 2,
     "date": "2026-01-12",
     "description": "Helado",
     "category": "Snack",
-    "amount": 640
-  },
-  {
-    "id": 3,
-    "date": "2026-01-12",
-    "description": "Helado",
-    "category": "Snack",
-    "amount": 640
-  },
-  {
-    "id": 4,
-    "date": "2026-01-12",
-    "description": "Helado",
-    "category": "Snack",
-    "amount": 640
-  },
-  {
-    "id": 5,
-    "date": "2026-01-12",
-    "description": "Helado",
-    "category": "Snack",
-    "amount": 640
-  },
-  {
-    "id": 6,
-    "date": "2026-01-12",
-    "description": "Helado",
-    "category": "Snack",
-    "amount": 640
+    "amount": 640,
+    "created_at": "2026-12-17 16:41:56"
   }
 ]
