@@ -4,6 +4,10 @@ use std::fs;
 use std::io::{self, ErrorKind};
 
 use crate::storage::{load_movements, save_movements};
+use crate::utils::{next_id, HasId};
+
+const DEFAULT_PATH: &str = "movements.json";
+
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Movement {
@@ -14,20 +18,16 @@ pub struct Movement {
     pub amount: i64,
 }
 
-pub fn next_id() -> u64 {
-    // 1. Si no existe o falla al leer, usa "[]" por defecto
-    let contenido = fs::read_to_string("movements.json").unwrap_or_else(|_| "[]".to_string());
 
-    // 2. Si el JSON está vacío o inválido, usa un Vec vacío por defecto
-    let movements: Vec<Movement> = serde_json::from_str(&contenido).unwrap_or_default();
-
-    // Calcular el siguiente ID (maximo ID actual + 1)
-    movements.iter().map(|m| m.id).max().unwrap_or(0) + 1
+impl HasId for Movement {
+    fn id(&self) -> u64 {
+        self.id
+    }
 }
 
 pub fn add(date: String, description: String, category: String, amount: i64) -> Movement {
     let movement = Movement {
-        id: next_id(),
+        id: next_id::<Movement>(DEFAULT_PATH),
         date,
         description,
         category,
@@ -78,12 +78,60 @@ pub fn delete(id: u64) -> Result<bool, io::Error> {
     Ok(deleted)
 }
 
-/* pub fn edit(
+pub fn edit(
     id: u64,
     new_date: Option<String>,
     new_desc: Option<String>,
+    new_category: Option<String>,
     new_amount: Option<i64>,
-) -> Result<bool, io: Error> {
-    print()
+) -> Result<bool, io::Error> {
+    // El "?" al final, es para desempaquetar un Result
+    let mut movements = load_movements()?;
+    let mut result = false;
+
+    // Se usa &mut para modificar el elemento dentro del vector sin destruirlo
+    for m in &mut movements {
+        if m.id == id {
+            result = true;
+            if let Some(ref date) = new_date {
+                m.date = date.to_string();
+            }
+            if let Some(desc) = new_desc{
+                m.description = desc;
+            }
+            if let Some(category) = new_category{
+                m.category = category;
+            }
+            if let Some(amount) = new_amount{
+                m.amount = amount;
+            }
+        }
+        break;
+    }
+
+    if result{
+        save_movements(&movements);
+    }
+    Ok(result)
+
+    
 }
- */
+
+pub fn reindex() -> Result<bool, io::Error> {
+    let mut movements = load_movements()?;
+    let mut counter = 1;
+
+    for m in &mut movements {
+        m.id = counter;
+        counter += 1;
+    }
+
+    save_movements(&movements);
+    // OK(true): Compartimento de éxito, que guarda un bool
+    // Err(io::Error) el compartimento de fallo, que guarde un error de entrada/salida (como "no se eencontró el archivo", "disco lleno", etc)
+    Ok(true)
+}
+
+pub fn add_budget(year:u32, month:u32, day:u32){
+
+}
