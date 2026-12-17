@@ -104,8 +104,8 @@ pub fn edit(
             if let Some(amount) = new_amount {
                 m.amount = amount;
             }
+            break;
         }
-        break;
     }
 
     if result {
