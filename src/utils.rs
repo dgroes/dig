@@ -28,3 +28,18 @@ where
 
     items.iter().map(|item| item.id()).max().unwrap_or(0) + 1
 }
+
+/* pub fn reindex() -> Result<bool, io::Error> {
+    let mut movements = load_movements()?;
+    let mut counter = 1;
+
+    for m in &mut movements {
+        m.id = counter;
+        counter += 1;
+    }
+
+    save_movements(&movements);
+    // OK(true): Compartimento de éxito, que guarda un bool
+    // Err(io::Error) el compartimento de fallo, que guarde un error de entrada/salida (como "no se eencontró el archivo", "disco lleno", etc)
+    Ok(true)
+} */
