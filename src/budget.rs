@@ -1,6 +1,6 @@
 use chrono::Local;
 use serde::{Deserialize, Serialize};
-use crate::storage::{load_budgets, save_budgets};
+use crate::storage::{load_document, save_document};
 
 use crate::utils::{next_id, HasId};
 
@@ -34,10 +34,10 @@ pub fn add(year: u32, month: u32, day: u32, amount: i64) -> Budget {
         created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
     };
 
-    let mut budgets = load_budgets().unwrap_or_default();
+    let mut budgets: Vec<Budget> = load_document(DEFAULT_PATH).unwrap_or_default();
 
     budgets.push(budget.clone());
 
-    save_budgets(&budgets);
+    save_document(DEFAULT_PATH, &budgets);
     budget
 }

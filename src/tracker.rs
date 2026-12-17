@@ -1,12 +1,11 @@
-use chrono::{Datelike, NaiveDate, Local};
+use chrono::{Datelike, Local, NaiveDate};
 use serde::{Deserialize, Serialize};
 use std::io::{self};
 
-use crate::storage::{load_movements, save_movements};
-use crate::utils::{next_id, HasId};
+use crate::storage::{load_document, save_document};
+use crate::utils::{HasId, next_id};
 
 const DEFAULT_PATH: &str = "movements.json";
-
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Movement {
@@ -15,9 +14,8 @@ pub struct Movement {
     pub description: String,
     pub category: String,
     pub amount: i64,
-    pub created_at: String
+    pub created_at: String,
 }
-
 
 impl HasId for Movement {
     fn id(&self) -> u64 {
@@ -35,20 +33,20 @@ pub fn add(date: String, description: String, category: String, amount: i64) -> 
         created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
     };
 
-    let mut movements = load_movements().unwrap_or_default();
+    let mut movements = load_document(DEFAULT_PATH).unwrap_or_default();
 
     movements.push(movement.clone());
 
-    save_movements(&movements);
+    save_document(DEFAULT_PATH, &movements);
     movement
 }
 
 pub fn list_m() -> Result<Vec<Movement>, io::Error> {
-    load_movements()
+    load_document(DEFAULT_PATH)
 }
 
 pub fn summary(year: i32, month: u32) -> Result<i64, io::Error> {
-    let movements = load_movements()?;
+    let movements: Vec<Movement> = load_document(DEFAULT_PATH)?;
 
     let mut totals: Vec<i64> = Vec::new();
 
@@ -66,14 +64,14 @@ pub fn summary(year: i32, month: u32) -> Result<i64, io::Error> {
 }
 
 pub fn delete(id: u64) -> Result<bool, io::Error> {
-    let mut movements = load_movements()?;
+    let mut movements: Vec<Movement> = load_document(DEFAULT_PATH)?;
     let len_before = movements.len();
 
     movements.retain(|m| m.id != id);
 
     let deleted = movements.len() < len_before;
     if deleted {
-        save_movements(&movements);
+        save_document(DEFAULT_PATH, &movements);
     }
 
     Ok(deleted)
@@ -87,7 +85,7 @@ pub fn edit(
     new_amount: Option<i64>,
 ) -> Result<bool, io::Error> {
     // El "?" al final, es para desempaquetar un Result
-    let mut movements = load_movements()?;
+    let mut movements: Vec<Movement> = load_document(DEFAULT_PATH)?;
     let mut result = false;
 
     // Se usa &mut para modificar el elemento dentro del vector sin destruirlo
@@ -97,29 +95,27 @@ pub fn edit(
             if let Some(ref date) = new_date {
                 m.date = date.to_string();
             }
-            if let Some(desc) = new_desc{
+            if let Some(desc) = new_desc {
                 m.description = desc;
             }
-            if let Some(category) = new_category{
+            if let Some(category) = new_category {
                 m.category = category;
             }
-            if let Some(amount) = new_amount{
+            if let Some(amount) = new_amount {
                 m.amount = amount;
             }
         }
         break;
     }
 
-    if result{
-        save_movements(&movements);
+    if result {
+        save_document(DEFAULT_PATH, &movements);
     }
     Ok(result)
-
-    
 }
 
 pub fn reindex() -> Result<bool, io::Error> {
-    let mut movements = load_movements()?;
+    let mut movements: Vec<Movement> = load_document(DEFAULT_PATH)?;
     let mut counter = 1;
 
     for m in &mut movements {
@@ -127,7 +123,7 @@ pub fn reindex() -> Result<bool, io::Error> {
         counter += 1;
     }
 
-    save_movements(&movements);
+    save_document(DEFAULT_PATH, &movements);
     // OK(true): Compartimento de éxito, que guarda un bool
     // Err(io::Error) el compartimento de fallo, que guarde un error de entrada/salida (como "no se eencontró el archivo", "disco lleno", etc)
     Ok(true)
