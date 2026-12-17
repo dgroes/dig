@@ -2,6 +2,7 @@ use std::fs;
 use std::io::{self, ErrorKind};
 
 // Manejo de ficheros
+use crate::budget::Budget;
 use crate::tracker::Movement; // Llamar tracker.rs desde la raíz con "crate"
 
 // to_string_pretty: Convierte datos en un String con formato JSON ordenado, con saltos de líneas y sangrías
@@ -20,8 +21,28 @@ pub fn load_movements() -> Result<Vec<Movement>, io::Error> {
         Ok(data) => Ok(serde_json::from_str(&data).unwrap_or_default()),
 
         // Si el archivo no existe
-       Err(e) if e.kind() == ErrorKind::NotFound => {
+        Err(e) if e.kind() == ErrorKind::NotFound => {
             fs::write("movements.json", "[]")?;
+            Ok(Vec::new())
+        }
+
+        Err(e) => panic!("Error inesperado al leer el archivo: {e}"),
+    }
+}
+
+//  PRESUPUESTOS
+pub fn save_budgets(budgets: &[Budget]) {
+    let json = serde_json::to_string_pretty(budgets).expect("Error al serializar los presupuestos");
+
+    fs::write("budgets.json", json).expect("Error al guardar el archivo");
+}
+
+pub fn load_budgets() -> Result<Vec<Budget>, io::Error> {
+    match fs::read_to_string("budgets.json") {
+        Ok(data) => Ok(serde_json::from_str(&data).unwrap_or_default()),
+
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            fs::write("budgets.json", "[]")?;
             Ok(Vec::new())
         }
 
