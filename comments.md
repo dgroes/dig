@@ -34,3 +34,8 @@ fn main() {
 }
 
 ```
+## C02: Render Splash
+Primero están las importaciones:
+- `use ratatui::Frame`: Es el lienzo de un fotograma. Representa la terminal en ese instante y tiene el método para dibujar widgets.
+- `use ratatui::layout::{Alignment, Constraint, Layout}` Herramientas para dividir la pantalla en rectángulos y alinear texto
+- `use ratatui::widgets::{Block, Borders, Paragraph}`; (Ratatui) — Widgets listos para dibujar;
