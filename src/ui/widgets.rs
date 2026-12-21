@@ -81,17 +81,3 @@ pub fn puede_navegar(app: &mut App) -> bool {
     }
     listo
 }
-
-/// Devuelve true si pasó suficiente tiempo desde la última acción de cambio de vista.
-/// Evita que una tecla repetida abra y cierre una pantalla de inmediato.
-pub fn puede_accionar(app: &mut App) -> bool {
-    let ahora = Instant::now();
-    let listo = match app.last_action {
-        Some(ultimo) => ahora.duration_since(ultimo) >= crate::app::ACTION_COOLDOWN,
-        None => true,
-    };
-    if listo {
-        app.last_action = Some(ahora);
-    }
-    listo
-}

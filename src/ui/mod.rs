@@ -47,10 +47,8 @@ pub fn handle_input(app: &mut App, key: KeyEvent) {
         View::Summary | View::Help => {
             match key.code {
                 KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('b') => {
-                    if widgets::puede_accionar(app) {
-                        app.view = View::Movements;
-                        app.selected = app.selected.min(app.movements.len().saturating_sub(1));
-                    }
+                    app.view = View::Movements;
+                    app.selected = app.selected.min(app.movements.len().saturating_sub(1));
                 }
                 _ => {}
             }
@@ -58,14 +56,10 @@ pub fn handle_input(app: &mut App, key: KeyEvent) {
         View::ConfirmDelete => {
             match key.code {
                 KeyCode::Char('s') | KeyCode::Char('S') => {
-                    if widgets::puede_accionar(app) {
-                        confirmar_eliminacion(app);
-                    }
+                    confirmar_eliminacion(app);
                 }
                 KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc => {
-                    if widgets::puede_accionar(app) {
-                        cancelar_eliminacion(app);
-                    }
+                    cancelar_eliminacion(app);
                 }
                 _ => {}
             }

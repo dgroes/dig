@@ -198,10 +198,8 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
 
     match key.code {
         KeyCode::Esc => {
-            if crate::ui::widgets::puede_accionar(app) {
-                limpiar_formulario(app);
-                app.view = View::Movements;
-            }
+            limpiar_formulario(app);
+            app.view = View::Movements;
         }
         KeyCode::Tab | KeyCode::Enter => {
             // Al cambiar de campo, guardar el input de trabajo en el campo real.
@@ -246,9 +244,7 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             app.input_cursor = app.input_value.chars().count();
         }
         KeyCode::Char('s') if key.modifiers == KeyModifiers::CONTROL => {
-            if crate::ui::widgets::puede_accionar(app) {
-                enviar_formulario(app, es_edicion);
-            }
+            enviar_formulario(app, es_edicion);
         }
         _ => {}
     }

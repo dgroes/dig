@@ -7,7 +7,7 @@ use ratatui::{
 use crossterm::event::{KeyCode, KeyEvent};
 
 use crate::app::App;
-use crate::ui::widgets::{COLOR_PRIMARY, COLOR_SUCCESS};
+use crate::ui::widgets::COLOR_PRIMARY;
 
 /// Renderiza la lista de presupuestos.
 pub fn render_budgets(frame: &mut ratatui::Frame, app: &App) {
@@ -37,7 +37,7 @@ pub fn render_budgets(frame: &mut ratatui::Frame, app: &App) {
                 Span::raw(" | "),
                 Span::styled(
                     format!("${}", b.amount),
-                    Style::default().fg(COLOR_SUCCESS),
+                    Style::default().fg(crate::ui::widgets::COLOR_SUCCESS),
                 ),
             ]))
         })
@@ -65,40 +65,32 @@ pub fn render_budgets(frame: &mut ratatui::Frame, app: &App) {
 pub fn handle_budgets_input(app: &mut App, key: KeyEvent) {
     match key.code {
         KeyCode::Esc | KeyCode::Char('b') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                app.view = crate::app::View::Movements;
-                app.selected = app.selected.min(app.movements.len().saturating_sub(1));
-            }
+            app.view = crate::app::View::Movements;
+            app.selected = app.selected.min(app.movements.len().saturating_sub(1));
         }
         KeyCode::Char('q') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                app.should_quit = true;
-            }
+            app.should_quit = true;
         }
         KeyCode::Char('a') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                // Añadir presupuesto para hoy con monto del campo Monto.
-                use chrono::Datelike;
-                let hoy = chrono::Local::now();
-                let monto: i64 = app.form_amount.trim().parse().unwrap_or(0);
-                if monto > 0 {
-                    use crate::budget::add as add_budget;
-                    add_budget(hoy.year() as u32, hoy.month() as u32, hoy.day() as u32, monto);
-                    use crate::budget::list_m as list_budgets;
-                    app.budgets = list_budgets().unwrap_or_default();
-                    app.form_amount.clear();
-                    app.status = "Presupuesto añadido.".to_string();
-                } else {
-                    app.status = "Ingrese un monto válido en el campo Monto.".to_string();
-                }
+            // Añadir presupuesto para hoy con monto del campo Monto.
+            use chrono::Datelike;
+            let hoy = chrono::Local::now();
+            let monto: i64 = app.form_amount.trim().parse().unwrap_or(0);
+            if monto > 0 {
+                use crate::budget::add as add_budget;
+                add_budget(hoy.year() as u32, hoy.month() as u32, hoy.day() as u32, monto);
+                use crate::budget::list_m as list_budgets;
+                app.budgets = list_budgets().unwrap_or_default();
+                app.form_amount.clear();
+                app.status = "Presupuesto añadido.".to_string();
+            } else {
+                app.status = "Ingrese un monto válido en el campo Monto.".to_string();
             }
         }
         KeyCode::Char('d') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                if let Some(b) = app.budgets.get(app.selected).cloned() {
-                    app.delete_confirm = Some(crate::app::DeleteTarget::Budget(b.id));
-                    app.view = crate::app::View::ConfirmDelete;
-                }
+            if let Some(b) = app.budgets.get(app.selected).cloned() {
+                app.delete_confirm = Some(crate::app::DeleteTarget::Budget(b.id));
+                app.view = crate::app::View::ConfirmDelete;
             }
         }
         KeyCode::Up => {

@@ -156,50 +156,34 @@ fn movement_line(m: &Movement, selected: bool) -> ListItem<'_> {
 pub fn handle_movements_input(app: &mut App, key: KeyEvent) {
     match key.code {
         KeyCode::Char('q') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                app.should_quit = true;
-            }
+            app.should_quit = true;
         }
         KeyCode::Char('h') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                app.view = View::Help;
-            }
+            app.view = View::Help;
         }
         KeyCode::Char('s') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                app.view = View::Summary;
-            }
+            app.view = View::Summary;
         }
         KeyCode::Char('b') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                app.view = View::Budgets;
-                app.selected = app.selected.min(app.budgets.len().saturating_sub(1));
-            }
+            app.view = View::Budgets;
+            app.selected = app.selected.min(app.budgets.len().saturating_sub(1));
         }
         KeyCode::Char('a') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                abrir_alta(app);
-            }
+            abrir_alta(app);
         }
         KeyCode::Char('e') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                editar_seleccionado(app);
-            }
+            editar_seleccionado(app);
         }
         KeyCode::Char('d') => {
-            if crate::ui::widgets::puede_accionar(app) {
-                eliminar_seleccionado(app);
-            }
+            eliminar_seleccionado(app);
         }
         KeyCode::Char('D') => {
             // reindexar IDs (utilidad del programador)
-            if crate::ui::widgets::puede_accionar(app) {
-                use crate::tracker::reindex;
-                let _ = reindex();
-                use crate::tracker::list_m as list_movements;
-                app.movements = list_movements().unwrap_or_default();
-                app.status = "IDs reindexados.".to_string();
-            }
+            use crate::tracker::reindex;
+            let _ = reindex();
+            use crate::tracker::list_m as list_movements;
+            app.movements = list_movements().unwrap_or_default();
+            app.status = "IDs reindexados.".to_string();
         }
         KeyCode::Up => {
             if crate::ui::widgets::puede_navegar(app) {

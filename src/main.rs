@@ -5,7 +5,8 @@ mod tracker;
 mod ui;
 mod utils;
 
-use crossterm::event::{self, Event};
+use crossterm::event::{self, Event, KeyEventKind};
+use crate::app::View;
 use tracker::list_m;
 use ui::{handle_input, render};
 
@@ -38,6 +39,21 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut app::App) -> std:
         // para que el splash avance solo al cumplir 1 segundo.
         if event::poll(std::time::Duration::from_millis(100))? {
             if let Event::Key(key) = event::read()? {
+                // Ignorar eventos que no sean de presionar (evita doble evento Press+Release)
+                if key.kind != KeyEventKind::Press {
+                    continue;
+                }
+
+                // En vistas de texto (formulario) dejamos escribir libremente.
+                // En otras vistas aplicamos cooldown para evitar repetición del teclado.
+                let is_text_view = matches!(
+                    app.view,
+                    View::AddMovement | View::EditMovement
+                );
+                if !is_text_view && !app.accept_key(key.code) {
+                    continue;
+                }
+
                 handle_input(app, key);
             }
         }
