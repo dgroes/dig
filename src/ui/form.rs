@@ -225,9 +225,34 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             app.view = View::Movements;
         }
         KeyCode::Tab | KeyCode::Enter => {
+            // Si el foco está en un botón, Enter activa el botón.
+            if app.form_focus == 4 {
+                // Botón GUARDAR
+                enviar_formulario(app, es_edicion);
+                return;
+            }
+            if app.form_focus == 5 {
+                // Botón CANCELAR
+                limpiar_formulario(app);
+                app.view = View::Movements;
+                return;
+            }
+            // Avanzar al siguiente campo.
             let siguiente = (app.form_focus + 1) % 6; // 4 campos + 2 botones
             app.form_focus = siguiente;
             app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
+        }
+        KeyCode::Char(' ') => {
+            // Space activa el botón en foco.
+            if app.form_focus == 4 {
+                enviar_formulario(app, es_edicion);
+                return;
+            }
+            if app.form_focus == 5 {
+                limpiar_formulario(app);
+                app.view = View::Movements;
+                return;
+            }
         }
         KeyCode::BackTab => {
             let anterior = (app.form_focus + 6 - 1) % 6;
