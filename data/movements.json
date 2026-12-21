@@ -1,10 +1,10 @@
 [
   {
     "id": 2,
-    "date": "2026-01-12",
+    "date": "2026-02-12",
     "description": "Helado",
     "category": "Snack",
-    "amount": 640,
+    "amount": -640,
     "created_at": "2026-12-17 17:46:25"
   }
 ]

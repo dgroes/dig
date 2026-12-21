@@ -128,3 +128,153 @@ pub fn reindex() -> Result<bool, io::Error> {
     // Err(io::Error) el compartimento de fallo, que guarde un error de entrada/salida (como "no se eencontró el archivo", "disco lleno", etc)
     Ok(true)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::sync::Mutex;
+
+    /// Mutex global para serializar acceso al archivo de movimientos
+    /// (evita que tests en paralelo se interfieran).
+    static MOVEMENTS_MUTEX: Mutex<()> = Mutex::new(());
+
+    /// Guarda el contenido original del archivo de movimientos y lo restaura al finalizar.
+    fn with_movements_file<F>(test: F)
+    where
+        F: FnOnce(),
+    {
+        let _lock = MOVEMENTS_MUTEX.lock().unwrap();
+        let path = DEFAULT_PATH;
+        let original = fs::read_to_string(path).unwrap_or_default();
+        test();
+        let _ = fs::write(path, &original);
+    }
+
+    #[test]
+    fn test_add_and_list_movement() {
+        with_movements_file(|| {
+            // Iniciar con archivo vacío
+            fs::write(DEFAULT_PATH, "[]").unwrap();
+
+            let m = add(
+                "2026-12-21".to_string(),
+                "Helado".to_string(),
+                "Snack".to_string(),
+                640,
+            );
+
+            assert_eq!(m.description, "Helado");
+            assert_eq!(m.category, "Snack");
+            assert_eq!(m.amount, 640);
+            assert_eq!(m.id, 1);
+
+            let list = list_m().unwrap();
+            assert_eq!(list.len(), 1);
+            assert_eq!(list[0].id, 1);
+        });
+    }
+
+    #[test]
+    fn test_add_multiple_movements() {
+        with_movements_file(|| {
+            fs::write(DEFAULT_PATH, "[]").unwrap();
+
+            add("2026-12-21".to_string(), "A".to_string(), "Cat".to_string(), 100);
+            add("2026-12-22".to_string(), "B".to_string(), "Cat".to_string(), 200);
+
+            let list = list_m().unwrap();
+            assert_eq!(list.len(), 2);
+            assert_eq!(list[0].id, 1);
+            assert_eq!(list[1].id, 2);
+        });
+    }
+
+    #[test]
+    fn test_delete_movement() {
+        with_movements_file(|| {
+            fs::write(DEFAULT_PATH, "[]").unwrap();
+
+            add("2026-12-21".to_string(), "A".to_string(), "Cat".to_string(), 100);
+            add("2026-12-22".to_string(), "B".to_string(), "Cat".to_string(), 200);
+
+            let result = delete(1).unwrap();
+            assert!(result);
+
+            let list = list_m().unwrap();
+            assert_eq!(list.len(), 1);
+            assert_eq!(list[0].id, 2);
+            assert_eq!(list[0].description, "B");
+        });
+    }
+
+    #[test]
+    fn test_delete_nonexistent_movement() {
+        with_movements_file(|| {
+            fs::write(DEFAULT_PATH, "[]").unwrap();
+
+            let result = delete(999).unwrap();
+            assert!(!result);
+        });
+    }
+
+    #[test]
+    fn test_edit_movement() {
+        with_movements_file(|| {
+            fs::write(DEFAULT_PATH, "[]").unwrap();
+
+            add("2026-12-21".to_string(), "Original".to_string(), "Cat".to_string(), 100);
+
+            let result = edit(
+                1,
+                Some("2026-12-22".to_string()),
+                Some("Modificado".to_string()),
+                Some("NuevaCat".to_string()),
+                Some(999),
+            )
+            .unwrap();
+            assert!(result);
+
+            let list = list_m().unwrap();
+            assert_eq!(list[0].date, "2026-12-22");
+            assert_eq!(list[0].description, "Modificado");
+            assert_eq!(list[0].category, "NuevaCat");
+            assert_eq!(list[0].amount, 999);
+        });
+    }
+
+    #[test]
+    fn test_summary_by_month() {
+        with_movements_file(|| {
+            fs::write(DEFAULT_PATH, "[]").unwrap();
+
+            add("2026-12-21".to_string(), "A".to_string(), "Cat".to_string(), 100);
+            add("2026-12-22".to_string(), "B".to_string(), "Cat".to_string(), -50);
+            add("2026-11-01".to_string(), "C".to_string(), "Cat".to_string(), 300);
+
+            let total_dic = summary(2026, 12).unwrap();
+            assert_eq!(total_dic, 50); // 100 + (-50)
+
+            let total_nov = summary(2026, 11).unwrap();
+            assert_eq!(total_nov, 300);
+        });
+    }
+
+    #[test]
+    fn test_reindex() {
+        with_movements_file(|| {
+            fs::write(DEFAULT_PATH, "[]").unwrap();
+
+            add("2026-12-21".to_string(), "A".to_string(), "Cat".to_string(), 100);
+            add("2026-12-22".to_string(), "B".to_string(), "Cat".to_string(), 200);
+            delete(1).unwrap(); // queda solo el #2
+
+            let result = reindex().unwrap();
+            assert!(result);
+
+            let list = list_m().unwrap();
+            assert_eq!(list.len(), 1);
+            assert_eq!(list[0].id, 1); // reindexado a 1
+        });
+    }
+}

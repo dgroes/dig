@@ -57,9 +57,7 @@ pub fn rellenar_formulario(app: &mut App, m: &Movement) {
 
 /// Guarda el formulario (alta o edición).
 fn enviar_formulario(app: &mut App, es_edicion: bool) {
-    // Guardar el campo actual antes de validar.
-    *campo_en_foco_mut(app) = app.input_value.clone();
-
+    // Los campos ya se escriben directamente, no hay buffer pendiente.
     let fecha = app.form_date.trim().to_string();
     let descripcion = app.form_desc.trim().to_string();
     let categoria = app.form_category.trim().to_string();
@@ -97,6 +95,7 @@ fn enviar_formulario(app: &mut App, es_edicion: bool) {
         app.selected = app.selected.min(app.movements.len().saturating_sub(1));
         app.list_scroll = 0;
         limpiar_formulario(app);
+        app.view = View::Movements;
         app.status = if es_edicion {
             "Movimiento actualizado.".to_string()
         } else {
@@ -131,12 +130,7 @@ pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_
 
     for (i, (etiqueta, valor, placeholder)) in campos.iter().enumerate() {
         let focused = app.form_focus == i;
-        // Si el campo está en foco, se muestra el input de trabajo; si no, el valor real.
-        let texto_valor = if focused {
-            &app.input_value
-        } else {
-            *valor
-        };
+        let texto_valor = *valor;
         let mostrar = if texto_valor.is_empty() {
             placeholder.to_string()
         } else {
@@ -202,46 +196,45 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             app.view = View::Movements;
         }
         KeyCode::Tab | KeyCode::Enter => {
-            // Al cambiar de campo, guardar el input de trabajo en el campo real.
-            *campo_en_foco_mut(app) = app.input_value.clone();
             let siguiente = (app.form_focus + 1) % 6; // 4 campos + 2 botones
             app.form_focus = siguiente;
-            app.input_value = campo_en_foco(app).clone();
-            app.input_cursor = app.input_value.chars().count();
         }
         KeyCode::BackTab => {
-            *campo_en_foco_mut(app) = app.input_value.clone();
             let anterior = (app.form_focus + 6 - 1) % 6;
             app.form_focus = anterior;
-            app.input_value = campo_en_foco(app).clone();
-            app.input_cursor = app.input_value.chars().count();
         }
         KeyCode::Char(c) if key.modifiers == KeyModifiers::NONE => {
-            app.input_value.insert(app.input_cursor, c);
+            let cursor = app.input_cursor;
+            campo_en_foco_mut(app).insert(cursor, c);
             app.input_cursor += c.len_utf8();
         }
         KeyCode::Backspace => {
             if app.input_cursor > 0 {
-                app.input_cursor -= 1;
-                app.input_value.remove(app.input_cursor);
+                let cursor = app.input_cursor - 1;
+                app.input_cursor = cursor;
+                campo_en_foco_mut(app).remove(cursor);
             }
         }
         KeyCode::Delete => {
-            if app.input_cursor < app.input_value.chars().count() {
-                app.input_value.remove(app.input_cursor);
+            let cursor = app.input_cursor;
+            let campo = campo_en_foco(app);
+            if cursor < campo.chars().count() {
+                campo_en_foco_mut(app).remove(cursor);
             }
         }
         KeyCode::Left => {
             app.input_cursor = app.input_cursor.saturating_sub(1);
         }
         KeyCode::Right => {
-            app.input_cursor = (app.input_cursor + 1).min(app.input_value.chars().count());
+            let campo = campo_en_foco(app);
+            app.input_cursor = (app.input_cursor + 1).min(campo.chars().count());
         }
         KeyCode::Home => {
             app.input_cursor = 0;
         }
         KeyCode::End => {
-            app.input_cursor = app.input_value.chars().count();
+            let campo = campo_en_foco(app);
+            app.input_cursor = campo.chars().count();
         }
         KeyCode::Char('s') if key.modifiers == KeyModifiers::CONTROL => {
             enviar_formulario(app, es_edicion);
