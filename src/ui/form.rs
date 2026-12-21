@@ -30,6 +30,32 @@ fn campo_en_foco_mut(app: &mut App) -> &mut String {
     }
 }
 
+/// Convierte un índice de carácter a su offset en bytes dentro del string.
+fn char_to_byte_offset(s: &str, char_idx: usize) -> usize {
+    s.char_indices()
+        .nth(char_idx)
+        .map(|(i, _)| i)
+        .unwrap_or(s.len())
+}
+
+/// Retrocede al límite de carácter anterior desde un offset en bytes.
+fn prev_char_boundary(s: &str, byte_idx: usize) -> usize {
+    s[..byte_idx]
+        .char_indices()
+        .last()
+        .map(|(i, _)| i)
+        .unwrap_or(0)
+}
+
+/// Avanza al límite de carácter siguiente desde un offset en bytes.
+fn next_char_boundary(s: &str, byte_idx: usize) -> usize {
+    s[byte_idx..]
+        .char_indices()
+        .next()
+        .map(|(i, _)| byte_idx + i)
+        .unwrap_or(s.len())
+}
+
 /// Limpia el formulario (campos y cursor).
 /// No cambia la vista: quien llama debe decidir a dónde volver.
 pub fn limpiar_formulario(app: &mut App) {
@@ -51,7 +77,8 @@ pub fn rellenar_formulario(app: &mut App, m: &Movement) {
     app.form_amount = m.amount.to_string();
     app.form_focus = 0;
     app.input_value = m.date.clone();
-    app.input_cursor = m.date.chars().count();
+    // input_cursor almacena el offset en BYTES (no en caracteres).
+    app.input_cursor = m.date.len();
     app.editing_id = Some(m.id);
 }
 
@@ -147,8 +174,9 @@ pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_
         frame.render_widget(parrafo, areas[i + 1]);
 
         // Colocar el cursor al final del valor del campo enfocado.
+        // input_cursor está en bytes, es lo que set_cursor_position espera.
         if focused {
-            let x = areas[i + 1].left() + 20 + 1 + texto_valor.chars().count() as u16;
+            let x = areas[i + 1].left() + 20 + 1 + app.input_cursor as u16;
             frame.set_cursor_position((x, areas[i + 1].top()));
         }
     }
@@ -187,6 +215,7 @@ pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_
 }
 
 /// Maneja la entrada de teclado en el formulario (añadir / editar).
+/// El cursor (input_cursor) almacena el offset en BYTES dentro del string.
 pub fn handle_form_input(app: &mut App, key: KeyEvent) {
     let es_edicion = app.view == View::EditMovement;
 
@@ -198,10 +227,12 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
         KeyCode::Tab | KeyCode::Enter => {
             let siguiente = (app.form_focus + 1) % 6; // 4 campos + 2 botones
             app.form_focus = siguiente;
+            app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
         }
         KeyCode::BackTab => {
             let anterior = (app.form_focus + 6 - 1) % 6;
             app.form_focus = anterior;
+            app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
         }
         KeyCode::Char(c) if key.modifiers == KeyModifiers::NONE => {
             let cursor = app.input_cursor;
@@ -210,31 +241,48 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
         }
         KeyCode::Backspace => {
             if app.input_cursor > 0 {
-                let cursor = app.input_cursor - 1;
-                app.input_cursor = cursor;
-                campo_en_foco_mut(app).remove(cursor);
+                let cursor = app.input_cursor;
+                let campo = campo_en_foco(app);
+                let new_cursor = prev_char_boundary(campo, cursor);
+                let _ = campo;
+                campo_en_foco_mut(app).remove(new_cursor);
+                app.input_cursor = new_cursor;
             }
         }
         KeyCode::Delete => {
             let cursor = app.input_cursor;
             let campo = campo_en_foco(app);
-            if cursor < campo.chars().count() {
+            if cursor < campo.len() {
+                let new_cursor = next_char_boundary(campo, cursor);
+                let _ = campo;
                 campo_en_foco_mut(app).remove(cursor);
+                app.input_cursor = new_cursor;
             }
         }
         KeyCode::Left => {
-            app.input_cursor = app.input_cursor.saturating_sub(1);
+            if app.input_cursor > 0 {
+                let cursor = app.input_cursor;
+                let campo = campo_en_foco(app);
+                let new_cursor = prev_char_boundary(campo, cursor);
+                let _ = campo;
+                app.input_cursor = new_cursor;
+            }
         }
         KeyCode::Right => {
+            let cursor = app.input_cursor;
             let campo = campo_en_foco(app);
-            app.input_cursor = (app.input_cursor + 1).min(campo.chars().count());
+            if cursor < campo.len() {
+                let new_cursor = next_char_boundary(campo, cursor);
+                let _ = campo;
+                app.input_cursor = new_cursor;
+            }
         }
         KeyCode::Home => {
             app.input_cursor = 0;
         }
         KeyCode::End => {
             let campo = campo_en_foco(app);
-            app.input_cursor = campo.chars().count();
+            app.input_cursor = campo.len();
         }
         KeyCode::Char('s') if key.modifiers == KeyModifiers::CONTROL => {
             enviar_formulario(app, es_edicion);
