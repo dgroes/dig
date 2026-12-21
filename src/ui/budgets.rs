@@ -96,13 +96,8 @@ pub fn handle_budgets_input(app: &mut App, key: KeyEvent) {
         KeyCode::Char('d') => {
             if crate::ui::widgets::puede_accionar(app) {
                 if let Some(b) = app.budgets.get(app.selected).cloned() {
-                    use crate::budget::delete as delete_budget;
-                    if delete_budget(b.id).unwrap_or(false) {
-                        use crate::budget::list_m as list_budgets;
-                        app.budgets = list_budgets().unwrap_or_default();
-                        app.selected = app.selected.min(app.budgets.len().saturating_sub(1));
-                        app.status = "Presupuesto eliminado.".to_string();
-                    }
+                    app.delete_confirm = Some(crate::app::DeleteTarget::Budget(b.id));
+                    app.view = crate::app::View::ConfirmDelete;
                 }
             }
         }

@@ -30,7 +30,8 @@ fn campo_en_foco_mut(app: &mut App) -> &mut String {
     }
 }
 
-/// Limpia el formulario y vuelve a la lista de movimientos.
+/// Limpia el formulario (campos y cursor).
+/// No cambia la vista: quien llama debe decidir a dónde volver.
 pub fn limpiar_formulario(app: &mut App) {
     app.form_date.clear();
     app.form_desc.clear();
@@ -40,7 +41,6 @@ pub fn limpiar_formulario(app: &mut App) {
     app.input_value.clear();
     app.input_cursor = 0;
     app.editing_id = None;
-    app.view = View::Movements;
 }
 
 /// Rellena el formulario con los datos de un movimiento existente.
@@ -200,6 +200,7 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
         KeyCode::Esc => {
             if crate::ui::widgets::puede_accionar(app) {
                 limpiar_formulario(app);
+                app.view = View::Movements;
             }
         }
         KeyCode::Tab | KeyCode::Enter => {

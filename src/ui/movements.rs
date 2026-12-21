@@ -27,22 +27,15 @@ pub fn abrir_alta(app: &mut App) {
 }
 
 /// Elimina el movimiento seleccionado.
+/// No borra directamente: establece la confirmación para mostrar el diálogo emergente.
 pub fn eliminar_seleccionado(app: &mut App) {
     // Clonar el id para no mantener el préstamo de movements al reasignar.
     let id = match app.selected_movement() {
         Some(m) => m.id,
         None => return,
     };
-    use crate::tracker::delete as delete_movement;
-    use crate::tracker::list_m as list_movements;
-    if delete_movement(id).unwrap_or(false) {
-        app.movements = list_movements().unwrap_or_default();
-        app.selected = app.selected.min(app.movements.len().saturating_sub(1));
-        app.list_scroll = 0;
-        app.status = format!("Movimiento #{id} eliminado.");
-    } else {
-        app.status = "No se pudo eliminar el movimiento.".to_string();
-    }
+    app.delete_confirm = Some(crate::app::DeleteTarget::Movement(id));
+    app.view = crate::app::View::ConfirmDelete;
 }
 
 /// Ajusta el desplazamiento para que la selección quede visible.
