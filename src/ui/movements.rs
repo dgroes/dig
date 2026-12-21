@@ -205,6 +205,10 @@ pub fn handle_movements_input(app: &mut App, key: KeyEvent) {
             app.view = View::Budgets;
             app.selected = app.selected.min(app.budgets.len().saturating_sub(1));
         }
+        KeyCode::Char('c') => {
+            app.view = View::Categories;
+            app.selected_category = app.selected_category.min(app.categories.len().saturating_sub(1));
+        }
         KeyCode::Char('a') => {
             abrir_alta(app);
         }

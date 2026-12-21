@@ -1,4 +1,5 @@
 mod budgets;
+mod categories;
 mod confirm_delete;
 mod form;
 mod help;
@@ -27,10 +28,18 @@ pub fn render(frame: &mut Frame, app: &mut App) {
         View::Movements => movements::render_movements(frame, app),
         View::AddMovement => form::render_form(frame, app, "Añadir movimiento", None),
         View::EditMovement => form::render_form(frame, app, "Editar movimiento", app.editing_id),
+        View::Categories => categories::render_categories(frame, app),
+        View::AddCategory => categories::render_add_category(frame, app),
+        View::EditCategory => categories::render_edit_category(frame, app),
         View::Budgets => budgets::render_budgets(frame, app),
         View::Summary => summary::render_summary(frame, app),
         View::Help => help::render_help(frame, app),
-        View::ConfirmDelete => confirm_delete::render_confirm_delete(frame, app),
+        View::ConfirmDelete => match app.delete_confirm {
+            Some(crate::app::DeleteTarget::Category(_)) => {
+                categories::render_confirm_delete_category(frame, app);
+            }
+            _ => confirm_delete::render_confirm_delete(frame, app),
+        },
     }
 }
 
@@ -48,6 +57,9 @@ pub fn handle_input(app: &mut App, key: KeyEvent) {
         }
         View::Movements => movements::handle_movements_input(app, key),
         View::AddMovement | View::EditMovement => form::handle_form_input(app, key),
+        View::Categories => categories::handle_categories_input(app, key),
+        View::AddCategory => categories::handle_add_category_input(app, key),
+        View::EditCategory => categories::handle_edit_category_input(app, key),
         View::Budgets => budgets::handle_budgets_input(app, key),
         View::Summary => match key.code {
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('b') => {
@@ -81,14 +93,19 @@ pub fn handle_input(app: &mut App, key: KeyEvent) {
             }
             _ => {}
         },
-        View::ConfirmDelete => match key.code {
-            KeyCode::Char('s') | KeyCode::Char('S') => {
-                confirmar_eliminacion(app);
+        View::ConfirmDelete => match app.delete_confirm {
+            Some(crate::app::DeleteTarget::Category(_)) => {
+                categories::handle_confirm_delete_category_input(app, key);
             }
-            KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc => {
-                cancelar_eliminacion(app);
-            }
-            _ => {}
+            _ => match key.code {
+                KeyCode::Char('s') | KeyCode::Char('S') => {
+                    confirmar_eliminacion(app);
+                }
+                KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc => {
+                    cancelar_eliminacion(app);
+                }
+                _ => {}
+            },
         },
     }
 }
@@ -126,6 +143,9 @@ fn confirmar_eliminacion(app: &mut App) {
             } else {
                 app.status = "No se pudo eliminar el presupuesto.".to_string();
             }
+        }
+        DeleteTarget::Category(_) => {
+            // Manejado por categories::handle_confirm_delete_category_input
         }
     }
 

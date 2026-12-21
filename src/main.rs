@@ -14,8 +14,16 @@ use ui::{handle_input, render};
 fn main() -> std::io::Result<()> {
     let movimientos = list_m().unwrap_or_default();
     let presupuestos = budget::list_m().unwrap_or_default();
+    let mut categorias = category::list_m().unwrap_or_default();
 
-    let mut app = app::App::new(movimientos, presupuestos);
+    // Asegurar que exista la categoría por defecto "Sin categoría".
+    if !categorias.iter().any(|c| c.name == "Sin categoría") {
+        use crate::category::add as add_category;
+        add_category("Sin categoría".to_string());
+        categorias = category::list_m().unwrap_or_default();
+    }
+
+    let mut app = app::App::new(movimientos, presupuestos, categorias);
 
     // Inicializar la terminal en modo TUI
     let mut terminal = ratatui::init();

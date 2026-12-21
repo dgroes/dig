@@ -80,6 +80,13 @@ pub fn rellenar_formulario(app: &mut App, m: &Movement) {
     // input_cursor almacena el offset en BYTES (no en caracteres).
     app.input_cursor = m.date.len();
     app.editing_id = Some(m.id);
+
+    // Buscar el índice de la categoría en la lista de categorías.
+    app.form_category_index = app
+        .categories
+        .iter()
+        .position(|c| c.name == m.category)
+        .unwrap_or(0);
 }
 
 /// Guarda el formulario (alta o edición).
@@ -171,7 +178,15 @@ pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_
     let campos = [
         ("Fecha (YYYY-MM-DD):", &app.form_date, "2026-12-21"),
         ("Descripción:", &app.form_desc, "ej. Helado"),
-        ("Categoría:", &app.form_category, "ej. Snack"),
+        (
+            "Categoría:",
+            &app.form_category,
+            if app.categories.is_empty() {
+                "ej. Snack"
+            } else {
+                "▼ categorías"
+            },
+        ),
         ("Monto:", &app.form_amount, "ej. 640"),
     ];
 
@@ -300,6 +315,10 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
         KeyCode::Char(c)
             if key.modifiers.is_empty() || key.modifiers == KeyModifiers::SHIFT =>
         {
+            if app.form_focus == 2 {
+                // Campo de categoría es desplegable: no escribir texto.
+                return;
+            }
             let cursor = app.input_cursor;
             campo_en_foco_mut(app).insert(cursor, c);
             app.input_cursor += c.len_utf8();
@@ -315,6 +334,9 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             app.input_cursor += c.len_utf8();
         }
         KeyCode::Backspace => {
+            if app.form_focus == 2 {
+                return;
+            }
             if app.input_cursor > 0 {
                 let cursor = app.input_cursor;
                 let campo = campo_en_foco(app);
@@ -335,21 +357,37 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Left => {
-            if app.input_cursor > 0 {
-                let cursor = app.input_cursor;
-                let campo = campo_en_foco(app);
-                let new_cursor = prev_char_boundary(campo, cursor);
-                let _ = campo;
-                app.input_cursor = new_cursor;
+            if app.form_focus != 2 {
+                if app.input_cursor > 0 {
+                    let cursor = app.input_cursor;
+                    let campo = campo_en_foco(app);
+                    let new_cursor = prev_char_boundary(campo, cursor);
+                    let _ = campo;
+                    app.input_cursor = new_cursor;
+                }
+            } else if !app.categories.is_empty() {
+                // Desplegable de categorías: ir a la anterior.
+                if app.form_category_index == 0 {
+                    app.form_category_index = app.categories.len() - 1;
+                } else {
+                    app.form_category_index -= 1;
+                }
+                app.form_category = app.categories[app.form_category_index].name.clone();
             }
         }
         KeyCode::Right => {
-            let cursor = app.input_cursor;
-            let campo = campo_en_foco(app);
-            if cursor < campo.len() {
-                let new_cursor = next_char_boundary(campo, cursor);
-                let _ = campo;
-                app.input_cursor = new_cursor;
+            if app.form_focus != 2 {
+                let cursor = app.input_cursor;
+                let campo = campo_en_foco(app);
+                if cursor < campo.len() {
+                    let new_cursor = next_char_boundary(campo, cursor);
+                    let _ = campo;
+                    app.input_cursor = new_cursor;
+                }
+            } else if !app.categories.is_empty() {
+                // Desplegable de categorías: ir a la siguiente.
+                app.form_category_index = (app.form_category_index + 1) % app.categories.len();
+                app.form_category = app.categories[app.form_category_index].name.clone();
             }
         }
         KeyCode::Home => {

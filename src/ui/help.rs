@@ -34,6 +34,7 @@ pub fn render_help(frame: &mut ratatui::Frame, app: &mut App) {
         Line::from(Span::raw("  e    editar movimiento seleccionado")),
         Line::from(Span::raw("  d    eliminar movimiento seleccionado")),
         Line::from(Span::raw("  b    ver presupuestos")),
+        Line::from(Span::raw("  c    ver categorías")),
         Line::from(Span::raw("  s    ver resumen mensual")),
         Line::from(Span::raw("  h    esta ayuda")),
         Line::from(Span::raw("  q    salir")),
@@ -50,6 +51,18 @@ pub fn render_help(frame: &mut ratatui::Frame, app: &mut App) {
         Line::from(Span::raw("  Esc   cancelar")),
         Line::from(""),
         Line::from(Span::styled(
+            "Categorías:",
+            Style::default()
+                .fg(COLOR_PRIMARY)
+                .add_modifier(Modifier::BOLD),
+        )),
+        Line::from(Span::raw("  ↑↓   navegar por la lista")),
+        Line::from(Span::raw("  a    añadir categoría")),
+        Line::from(Span::raw("  e    editar categoría seleccionada")),
+        Line::from(Span::raw("  d    eliminar categoría seleccionada")),
+        Line::from(Span::raw("  b    volver a movimientos")),
+        Line::from(""),
+        Line::from(Span::styled(
             "Presupuestos:",
             Style::default()
                 .fg(COLOR_PRIMARY)
@@ -57,6 +70,17 @@ pub fn render_help(frame: &mut ratatui::Frame, app: &mut App) {
         )),
         Line::from(Span::raw("  a    añadir presupuesto (usa el campo Monto)")),
         Line::from(Span::raw("  d    eliminar presupuesto seleccionado")),
+        Line::from(""),
+        Line::from(Span::styled(
+            "Formulario (añadir / editar movimiento):",
+            Style::default()
+                .fg(COLOR_PRIMARY)
+                .add_modifier(Modifier::BOLD),
+        )),
+        Line::from(Span::raw("  Tab   siguiente campo")),
+        Line::from(Span::raw("  ↑↓    cambiar categoría (desplegable)")),
+        Line::from(Span::raw("  Ctrl+S guardar")),
+        Line::from(Span::raw("  Esc   cancelar")),
     ];
 
     let body_area = chunks[1];

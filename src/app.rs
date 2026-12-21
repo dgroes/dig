@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use crate::budget::Budget;
+use crate::category::Category;
 use crate::tracker::Movement;
 
 pub const NAV_COOLDOWN: Duration = Duration::from_millis(80);
@@ -12,6 +13,9 @@ pub enum View {
     Movements,
     AddMovement,
     EditMovement,
+    Categories,
+    AddCategory,
+    EditCategory,
     Budgets,
     Summary,
     Help,
@@ -22,22 +26,28 @@ pub enum View {
 pub enum DeleteTarget {
     Movement(u64),
     Budget(u64),
+    Category(u64),
 }
 
 pub struct App {
     pub movements: Vec<Movement>,
     pub budgets: Vec<Budget>,
+    pub categories: Vec<Category>,
     pub selected: usize,
+    pub selected_category: usize,
     pub view: View,
     pub status: String,
     pub form_date: String,
     pub form_desc: String,
     pub form_category: String,
+    pub form_category_index: usize,
+    pub form_category_name: String,
     pub form_amount: String,
     pub form_focus: usize,
     pub input_value: String,
     pub input_cursor: usize,
     pub editing_id: Option<u64>,
+    pub editing_category_id: Option<u64>,
     pub list_scroll: u16,
     pub help_scroll: u16,
     pub splash_start: Option<Instant>,
@@ -46,25 +56,33 @@ pub struct App {
     pub last_key_at: Option<Instant>,
     pub delete_confirm: Option<DeleteTarget>,
     pub should_quit: bool,
-    
 }
 
 impl App {
-    pub fn new(movements: Vec<Movement>, budgets: Vec<Budget>) -> Self {
+    pub fn new(
+        movements: Vec<Movement>,
+        budgets: Vec<Budget>,
+        categories: Vec<Category>,
+    ) -> Self {
         Self {
             movements,
             budgets,
+            categories,
             selected: 0,
+            selected_category: 0,
             view: View::Splash,
             status: String::new(),
             form_date: String::new(),
             form_desc: String::new(),
             form_category: String::new(),
+            form_category_index: 0,
+            form_category_name: String::new(),
             form_amount: String::new(),
             form_focus: 0,
             input_value: String::new(),
             input_cursor: 0,
             editing_id: None,
+            editing_category_id: None,
             list_scroll: 0,
             splash_start: Some(Instant::now()),
             last_nav: None,
@@ -78,6 +96,10 @@ impl App {
 
     pub fn selected_movement(&self) -> Option<&Movement> {
         self.movements.get(self.selected)
+    }
+
+    pub fn selected_category(&self) -> Option<&Category> {
+        self.categories.get(self.selected_category)
     }
 
     pub fn accept_key(&mut self, code: crossterm::event::KeyCode) -> bool {

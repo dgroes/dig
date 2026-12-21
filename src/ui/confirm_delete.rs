@@ -24,6 +24,7 @@ pub fn render_confirm_delete(frame: &mut ratatui::Frame, app: &App) {
     let (tipo, id) = match &app.delete_confirm {
         Some(DeleteTarget::Movement(id)) => ("movimiento", *id),
         Some(DeleteTarget::Budget(id)) => ("presupuesto", *id),
+        Some(DeleteTarget::Category(_)) => return, // manejado por categories::render_confirm_delete_category
         None => return,
     };
 
