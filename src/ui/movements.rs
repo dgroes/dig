@@ -56,10 +56,10 @@ pub fn ajustar_desplazamiento(app: &mut App) {
 
 /// Renderiza la lista de movimientos con desplazamiento.
 pub fn render_movements(frame: &mut ratatui::Frame, app: &App) {
-    let areas = Layout::vertical([
+   let areas = Layout::vertical([
         Constraint::Length(3), // cabecera
         Constraint::Min(0),    // lista
-        Constraint::Length(3), // barra de ayuda
+        Constraint::Length(4), // barra de ayuda (permite 2 líneas con bordes)
     ])
     .split(frame.area());
 
@@ -111,7 +111,7 @@ pub fn render_movements(frame: &mut ratatui::Frame, app: &App) {
     let list = List::new(items)
         .block(
             Block::default()
-                .title(format!(" Movimiento #{} ", seleccionado + 1))
+                .title(format!(" Movimientos"))
                 .borders(Borders::ALL),
         )
         .highlight_style(Style::default().add_modifier(Modifier::REVERSED))
@@ -122,34 +122,71 @@ pub fn render_movements(frame: &mut ratatui::Frame, app: &App) {
     crate::ui::widgets::render_footer(
         frame,
         areas[2],
-        "↑↓ navegar  ·  a añadir  ·  e editar  ·  d eliminar  ·  b presupuestos  ·  s resumen  ·  h ayuda  ·  q salir",
+        "↑↓ mover · a añadir · e editar · d borrar · b presup. · c cats · s resumen · h ayuda · q salir",
     );
 }
 
 /// Construye una fila de movimiento para la lista.
+ // o usa chars().count() si no quieres dependencia extra
+
+fn truncate_ellipsis(text: &str, max_chars: usize) -> String {
+    let total = text.chars().count();
+    if total <= max_chars {
+        return text.to_string();
+    }
+    if max_chars <= 1 {
+        return "…".to_string();
+    }
+    let mut out: String = text.chars().take(max_chars - 1).collect();
+    out.push('…');
+    out
+}
+
+fn pad_col(text: &str, width: usize) -> String {
+    let truncated = truncate_ellipsis(text, width);
+    let len = truncated.chars().count();
+    if len < width {
+        format!("{}{}", truncated, " ".repeat(width - len))
+    } else {
+        truncated
+    }
+}
+
 fn movement_line(m: &Movement, selected: bool) -> ListItem<'_> {
     let sign = if m.amount >= 0 { "+" } else { "" };
+    let amount_str = format!("{}${}", sign, m.amount);
     let amount_style = if m.amount >= 0 {
         Style::default().fg(COLOR_SUCCESS)
     } else {
         Style::default().fg(COLOR_DANGER)
     };
-    let content = vec![
-        Span::raw(format!("{}  ", if selected { ">" } else { " " })),
-        Span::styled(format!("#{} ", m.id), Style::default().fg(COLOR_PRIMARY)),
-        Span::raw(m.date.clone()),
-        Span::raw(" | "),
-        Span::raw(m.description.clone()),
-        Span::raw(" | "),
-        Span::raw(m.category.clone()),
-        Span::raw(" | "),
-        Span::styled(format!("{}${}", sign, m.amount), amount_style),
-    ];
-    ListItem::new(Line::from(content)).style(if selected {
+
+    let id_col = format!("#{:<3}", m.id);
+    let date_col = pad_col(&m.date, 10);
+    let desc_col = pad_col(&m.description, 18);
+    let cat_col = pad_col(&m.category, 12);
+    let amount_col = format!("{:>8}", amount_str);
+
+    let row_style = if selected {
         Style::default().add_modifier(Modifier::REVERSED)
     } else {
         Style::default()
-    })
+    };
+
+    let content = vec![
+        Span::raw(if selected { ">> " } else { "   " }),
+        Span::styled(id_col, Style::default().fg(COLOR_PRIMARY)),
+        Span::raw(" "),
+        Span::raw(date_col),
+        Span::raw(" │ "),
+        Span::raw(desc_col),
+        Span::raw(" │ "),
+        Span::raw(cat_col),
+        Span::raw(" │ "),
+        Span::styled(amount_col, amount_style),
+    ];
+
+    ListItem::new(Line::from(content)).style(row_style)
 }
 
 /// Maneja la entrada de teclado en la lista de movimientos.

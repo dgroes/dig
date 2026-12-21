@@ -39,12 +39,14 @@ pub struct App {
     pub input_cursor: usize,
     pub editing_id: Option<u64>,
     pub list_scroll: u16,
+    pub help_scroll: u16,
     pub splash_start: Option<Instant>,
     pub last_nav: Option<Instant>,
     pub last_key_code: Option<crossterm::event::KeyCode>,
     pub last_key_at: Option<Instant>,
     pub delete_confirm: Option<DeleteTarget>,
     pub should_quit: bool,
+    
 }
 
 impl App {
@@ -70,6 +72,7 @@ impl App {
             last_key_at: None,
             delete_confirm: None,
             should_quit: false,
+            help_scroll: 0,
         }
     }
 

@@ -6,8 +6,8 @@ mod movements;
 mod summary;
 mod widgets;
 
-use crossterm::event::{KeyCode, KeyEvent};
 use crate::app::{App, DeleteTarget, View};
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use ratatui::Frame;
 
 /// Punto de entrada del renderizado. Despacha a la vista actual.
@@ -36,34 +36,60 @@ pub fn render(frame: &mut Frame, app: &mut App) {
 
 /// Maneja una pulsación de teclado según la vista actual.
 pub fn handle_input(app: &mut App, key: KeyEvent) {
+    if key.kind != KeyEventKind::Press {
+        return;
+    }
+
     match app.view {
         View::Splash => {
             app.view = View::Movements;
             app.splash_start = None;
+            app.status.clear();
         }
         View::Movements => movements::handle_movements_input(app, key),
         View::AddMovement | View::EditMovement => form::handle_form_input(app, key),
         View::Budgets => budgets::handle_budgets_input(app, key),
-        View::Summary | View::Help => {
-            match key.code {
-                KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('b') => {
-                    app.view = View::Movements;
-                    app.selected = app.selected.min(app.movements.len().saturating_sub(1));
-                }
-                _ => {}
+        View::Summary => match key.code {
+            KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('b') => {
+                app.view = View::Movements;
+                app.status.clear();
+                app.selected = app.selected.min(app.movements.len().saturating_sub(1));
             }
-        }
-        View::ConfirmDelete => {
-            match key.code {
-                KeyCode::Char('s') | KeyCode::Char('S') => {
-                    confirmar_eliminacion(app);
-                }
-                KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc => {
-                    cancelar_eliminacion(app);
-                }
-                _ => {}
+            _ => {}
+        },
+        View::Help => match key.code {
+            KeyCode::Down | KeyCode::Char('j') => {
+                app.help_scroll = app.help_scroll.saturating_add(1);
             }
-        }
+            KeyCode::Up | KeyCode::Char('k') => {
+                app.help_scroll = app.help_scroll.saturating_sub(1);
+            }
+            KeyCode::PageDown => {
+                app.help_scroll = app.help_scroll.saturating_add(5);
+            }
+            KeyCode::PageUp => {
+                app.help_scroll = app.help_scroll.saturating_sub(5);
+            }
+            KeyCode::Esc | KeyCode::Char('b') | KeyCode::Char('h') => {
+                app.help_scroll = 0;
+                app.status.clear();
+                app.view = View::Movements;
+                app.selected = app.selected.min(app.movements.len().saturating_sub(1));
+            }
+            KeyCode::Char('q') => {
+                app.should_quit = true;
+            }
+            _ => {}
+        },
+        View::ConfirmDelete => match key.code {
+            KeyCode::Char('s') | KeyCode::Char('S') => {
+                confirmar_eliminacion(app);
+            }
+            KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc => {
+                cancelar_eliminacion(app);
+            }
+            _ => {}
+        },
     }
 }
 

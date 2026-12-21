@@ -1,10 +1,10 @@
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Color, Style},
     text::{Line, Span},
     widgets::{Paragraph, Wrap},
 };
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::app::{App, View};
 use crate::tracker::Movement;
@@ -96,16 +96,36 @@ fn enviar_formulario(app: &mut App, es_edicion: bool) {
         }
     };
 
-    if fecha.is_empty() || descripcion.is_empty() || categoria.is_empty() {
-        app.status = "Complete fecha, descripción y categoría.".to_string();
+    let fecha = if fecha.trim().is_empty() {
+        chrono::Local::now().format("%Y-%m-%d").to_string()
+    } else {
+        fecha.trim().to_string()
+    };
+
+    let mut faltantes = Vec::new();
+    if descripcion.trim().is_empty() {
+        faltantes.push("descripción");
+    }
+    if categoria.trim().is_empty() {
+        faltantes.push("categoría");
+    }
+
+    if !faltantes.is_empty() {
+        app.status = format!("Complete: {}.", faltantes.join(", "));
         return;
     }
 
     let ok = if es_edicion {
         if let Some(id) = app.editing_id {
             use crate::tracker::edit as edit_movement;
-            edit_movement(id, Some(fecha), Some(descripcion), Some(categoria), Some(monto))
-                .unwrap_or(false)
+            edit_movement(
+                id,
+                Some(fecha),
+                Some(descripcion),
+                Some(categoria),
+                Some(monto),
+            )
+            .unwrap_or(false)
         } else {
             false
         }
@@ -136,13 +156,13 @@ fn enviar_formulario(app: &mut App, es_edicion: bool) {
 /// Renderiza el formulario de añadir/editar movimiento.
 pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_id: Option<u64>) {
     let areas = Layout::vertical([
-        Constraint::Length(3),   // título
-        Constraint::Length(1),   // fecha
-        Constraint::Length(1),   // descripción
-        Constraint::Length(1),   // categoría
-        Constraint::Length(1),   // monto
-        Constraint::Length(1),   // separador
-        Constraint::Length(3),   // botones
+        Constraint::Length(3), // título
+        Constraint::Length(1), // fecha
+        Constraint::Length(1), // descripción
+        Constraint::Length(1), // categoría
+        Constraint::Length(1), // monto
+        Constraint::Length(1), // separador
+        Constraint::Length(3), // botones
     ])
     .split(frame.area());
 
@@ -169,8 +189,8 @@ pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_
         } else {
             Style::default()
         };
-        let parrafo = Paragraph::new(Line::from(Span::styled(texto, estilo)))
-            .wrap(Wrap { trim: true });
+        let parrafo =
+            Paragraph::new(Line::from(Span::styled(texto, estilo))).wrap(Wrap { trim: true });
         frame.render_widget(parrafo, areas[i + 1]);
 
         // Colocar el cursor al final del valor del campo enfocado.
@@ -182,19 +202,45 @@ pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_
     }
 
     // Botones.
-    let btn_guardar = if app.form_focus == 4 { "▶ GUARDAR" } else { "  GUARDAR  " };
-    let btn_cancelar = if app.form_focus == 5 { "▶ CANCELAR" } else { "  CANCELAR  " };
+    let btn_guardar = if app.form_focus == 4 {
+        "▶ GUARDAR"
+    } else {
+        "  GUARDAR  "
+    };
+    let btn_cancelar = if app.form_focus == 5 {
+        "▶ CANCELAR"
+    } else {
+        "  CANCELAR  "
+    };
     let botones = Line::from(vec![
         Span::styled(
             btn_guardar,
-            Style::default().fg(if app.form_focus == 4 { Color::Black } else { COLOR_TEXT })
-                .bg(if app.form_focus == 4 { COLOR_SUCCESS } else { Color::Black }),
+            Style::default()
+                .fg(if app.form_focus == 4 {
+                    Color::Black
+                } else {
+                    COLOR_TEXT
+                })
+                .bg(if app.form_focus == 4 {
+                    COLOR_SUCCESS
+                } else {
+                    Color::Black
+                }),
         ),
         Span::raw("   "),
         Span::styled(
             btn_cancelar,
-            Style::default().fg(if app.form_focus == 5 { Color::Black } else { COLOR_TEXT })
-                .bg(if app.form_focus == 5 { COLOR_DANGER } else { Color::Black }),
+            Style::default()
+                .fg(if app.form_focus == 5 {
+                    Color::Black
+                } else {
+                    COLOR_TEXT
+                })
+                .bg(if app.form_focus == 5 {
+                    COLOR_DANGER
+                } else {
+                    Color::Black
+                }),
         ),
     ]);
     frame.render_widget(botones, areas[6]);
@@ -242,17 +288,21 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             app.form_focus = siguiente;
             app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
         }
-        KeyCode::Char(' ') => {
-            // Space activa el botón en foco.
-            if app.form_focus == 4 {
-                enviar_formulario(app, es_edicion);
-                return;
-            }
-            if app.form_focus == 5 {
-                limpiar_formulario(app);
-                app.view = View::Movements;
-                return;
-            }
+        KeyCode::Char(' ') if app.form_focus == 4 => {
+            enviar_formulario(app, es_edicion);
+            return;
+        }
+        KeyCode::Char(' ') if app.form_focus == 5 => {
+            limpiar_formulario(app);
+            app.view = View::Movements;
+            return;
+        }
+        KeyCode::Char(c)
+            if key.modifiers.is_empty() || key.modifiers == KeyModifiers::SHIFT =>
+        {
+            let cursor = app.input_cursor;
+            campo_en_foco_mut(app).insert(cursor, c);
+            app.input_cursor += c.len_utf8();
         }
         KeyCode::BackTab => {
             let anterior = (app.form_focus + 6 - 1) % 6;

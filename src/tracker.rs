@@ -38,6 +38,7 @@ pub fn add(date: String, description: String, category: String, amount: i64) -> 
     movements.push(movement.clone());
 
     save_document(DEFAULT_PATH, &movements);
+    reindex();
     movement
 }
 

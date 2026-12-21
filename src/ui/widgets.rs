@@ -2,14 +2,14 @@ use ratatui::{
     layout::{Alignment, Constraint, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, Borders, BorderType, Paragraph},
+    widgets::{Block, Borders, BorderType, Paragraph, Wrap},
 };
 use std::time::Instant;
 
 use crate::app::App;
 
 // Colores de la interfaz (mensajes en español, código en inglés).
-pub const COLOR_PRIMARY: Color = Color::Cyan;
+pub const COLOR_PRIMARY: Color = Color::Yellow;
 pub const COLOR_SUCCESS: Color = Color::Green;
 pub const COLOR_DANGER: Color = Color::Red;
 pub const COLOR_TEXT: Color = Color::White;
@@ -59,13 +59,14 @@ pub fn render_header(frame: &mut ratatui::Frame, area: Rect, titulo: &str, app: 
 }
 
 /// Renderiza el pie de ayuda centrado.
-pub fn render_footer(frame: &mut ratatui::Frame, area: Rect, ayuda: &str) {
-    let parrafo = Paragraph::new(Line::from(Span::styled(
-        ayuda,
-        Style::default().fg(COLOR_DIM),
-    )))
-    .alignment(Alignment::Center);
-    frame.render_widget(parrafo, area);
+pub fn render_footer(frame: &mut ratatui::Frame, area: Rect, text: &str) {
+    let block = Block::default().borders(Borders::ALL);
+    let paragraph = Paragraph::new(Line::from(text))
+        .block(block)
+        .alignment(Alignment::Center)
+        .wrap(Wrap { trim: true });
+
+    frame.render_widget(paragraph, area);
 }
 
 /// Devuelve true si pasó suficiente tiempo desde la última navegación ↑↓.

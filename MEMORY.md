@@ -32,6 +32,8 @@ Estado: UI Ratatui completa, formulario corregido (cursor UTF-8), tests unitario
   Causa: `input_cursor` contaba caracteres pero `String::insert/remove`
   esperan índices en bytes. Fix: usar byte offsets en todo el manejo del
   cursor.
+- Bug: al presionar Enter/Space con el foco en el botón GUARDAR o CANCELAR,
+  no pasaba nada. Fix: Enter y Space ahora activan el botón en foco.
 
 ## Próximo paso (pendiente)
 - El programador podría revisar `summary` en tracker.rs (warning dead_code).

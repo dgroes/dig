@@ -4,6 +4,7 @@ mod storage;
 mod tracker;
 mod ui;
 mod utils;
+mod category;
 
 use crossterm::event::{self, Event, KeyEventKind};
 use crate::app::View;
