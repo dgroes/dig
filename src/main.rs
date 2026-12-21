@@ -1,64 +1,44 @@
+mod app;
 mod budget;
 mod storage;
 mod tracker;
 mod ui;
 mod utils;
 
-use std::time::{Duration, Instant};
-
-use crossterm::event::{self, Event, KeyCode};
+use crossterm::event::{self, Event};
 use tracker::list_m;
-use ui::{render, render_splash};
+use ui::{handle_input, render};
 
 fn main() -> std::io::Result<()> {
-    let listado = list_m().unwrap_or_default();
+    let movimientos = list_m().unwrap_or_default();
+    let presupuestos = budget::list_m().unwrap_or_default();
+
+    let mut app = app::App::new(movimientos, presupuestos);
 
     // Inicializar la terminal en modo TUI
     let mut terminal = ratatui::init();
 
-    let result = run_loop(&mut terminal, &listado);
+    let result = run_loop(&mut terminal, &mut app);
 
     // Restaurar siempre, tanto en Ok como en Err
     ratatui::restore();
     result
 }
 
-fn run_loop(
-    terminal: &mut ratatui::DefaultTerminal,
-    listado: &[tracker::Movement],
-) -> std::io::Result<()> {
-    let mut selected: usize = 0;
-    let inicio = Instant::now();
-    let duracion_splash = Duration::from_secs(1);
-
+fn run_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut app::App) -> std::io::Result<()> {
     // bucle de la interfaz
     loop {
-        let en_splash = inicio.elapsed() < duracion_splash;
+        terminal.draw(|frame| render(frame, app))?;
 
-        terminal.draw(|frame| {
-            if en_splash {
-                render_splash(frame);
-            } else {
-                render(frame, listado, selected);
-            }
-        })?;
+        if app.should_quit {
+            break Ok(());
+        }
 
         // Espera hasta 100 ms por una tecla; si no hay, vuelve a girar
-        // para que al cumplir 1 segundo cambie solo al listado.
-        if event::poll(Duration::from_millis(100))? {
+        // para que el splash avance solo al cumplir 1 segundo.
+        if event::poll(std::time::Duration::from_millis(100))? {
             if let Event::Key(key) = event::read()? {
-                match key.code {
-                    KeyCode::Char('q') => break Ok(()),
-                    KeyCode::Down if !en_splash => {
-                        if !listado.is_empty() && selected + 1 < listado.len() {
-                            selected += 1;
-                        }
-                    }
-                    KeyCode::Up if !en_splash => {
-                        selected = selected.saturating_sub(1);
-                    }
-                    _ => {}
-                }
+                handle_input(app, key);
             }
         }
     }

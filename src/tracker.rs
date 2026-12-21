@@ -5,7 +5,7 @@ use std::io::{self};
 use crate::storage::{load_document, save_document};
 use crate::utils::{HasId, next_id};
 
-const DEFAULT_PATH: &str = "movements.json";
+const DEFAULT_PATH: &str = "data/movements.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Movement {

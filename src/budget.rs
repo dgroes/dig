@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::utils::{HasId, next_id};
 
-const DEFAULT_PATH: &str = "budgets.json";
+const DEFAULT_PATH: &str = "data/budgets.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Budget {
