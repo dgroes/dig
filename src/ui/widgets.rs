@@ -42,7 +42,7 @@ pub fn render_header(frame: &mut ratatui::Frame, area: Rect, titulo: &str, app: 
         Span::styled(
             &app.status,
             Style::default().fg(if app.status.contains("error")
-                || app.status.contains("inválido")
+                || app.status.contains("inválid")
             {
                 COLOR_DANGER
             } else {

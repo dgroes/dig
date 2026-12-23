@@ -32,6 +32,7 @@ pub fn render(frame: &mut Frame, app: &mut App) {
         View::AddCategory => categories::render_add_category(frame, app),
         View::EditCategory => categories::render_edit_category(frame, app),
         View::Budgets => budgets::render_budgets(frame, app),
+        View::AddBudget => budgets::render_add_budget(frame, app),
         View::Summary => summary::render_summary(frame, app),
         View::Help => help::render_help(frame, app),
         View::ConfirmDelete => match app.delete_confirm {
@@ -61,6 +62,7 @@ pub fn handle_input(app: &mut App, key: KeyEvent) {
         View::AddCategory => categories::handle_add_category_input(app, key),
         View::EditCategory => categories::handle_edit_category_input(app, key),
         View::Budgets => budgets::handle_budgets_input(app, key),
+        View::AddBudget => budgets::handle_add_budget_input(app, key),
         View::Summary => match key.code {
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('b') => {
                 app.view = View::Movements;

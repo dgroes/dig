@@ -17,6 +17,7 @@ pub enum View {
     AddCategory,
     EditCategory,
     Budgets,
+    AddBudget,
     Summary,
     Help,
     ConfirmDelete,

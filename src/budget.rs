@@ -13,7 +13,6 @@ pub struct Budget {
     pub id: u64,
     pub year: u32,
     pub month: u32,
-    pub day: u32,
     pub amount: i64,
     pub created_at: String,
 }
@@ -24,12 +23,11 @@ impl HasId for Budget {
     }
 }
 
-pub fn add(year: u32, month: u32, day: u32, amount: i64) -> Budget {
+pub fn add(year: u32, month: u32, amount: i64) -> Budget {
     let budget = Budget {
         id: next_id::<Budget>(DEFAULT_PATH),
         year,
         month,
-        day,
         amount,
         created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
     };

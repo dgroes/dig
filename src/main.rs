@@ -78,7 +78,11 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut app::App) -> std:
                 // En otras vistas aplicamos cooldown para evitar repetición del teclado.
                 let is_text_view = matches!(
                     app.view,
-                    View::AddMovement | View::EditMovement | View::AddCategory | View::EditCategory
+                    View::AddMovement
+                        | View::EditMovement
+                        | View::AddCategory
+                        | View::EditCategory
+                        | View::AddBudget
                 );
                 if !is_text_view && !app.accept_key(key.code) {
                     continue;
