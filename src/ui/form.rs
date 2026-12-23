@@ -401,6 +401,20 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
                 app.form_category = cat.name.clone();
             }
         }
+        KeyCode::Down => {
+            if crate::ui::widgets::puede_navegar(app) {
+                let siguiente = (app.form_focus + 1) % 6; // 4 campos + 2 botones
+                app.form_focus = siguiente;
+                app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
+            }
+        }
+        KeyCode::Up => {
+            if crate::ui::widgets::puede_navegar(app) {
+                let anterior = (app.form_focus + 6 - 1) % 6;
+                app.form_focus = anterior;
+                app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
+            }
+        }
         KeyCode::Home => {
             app.input_cursor = 0;
         }

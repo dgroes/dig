@@ -77,10 +77,20 @@ pub fn render_help(frame: &mut ratatui::Frame, app: &mut App) {
                 .fg(COLOR_PRIMARY)
                 .add_modifier(Modifier::BOLD),
         )),
-        Line::from(Span::raw("  Tab   siguiente campo")),
-        Line::from(Span::raw("  ↑↓    cambiar categoría (desplegable)")),
-        Line::from(Span::raw("  Ctrl+S guardar")),
-        Line::from(Span::raw("  Esc   cancelar")),
+        Line::from(Span::raw("  Tab / ↑↓  cambiar campo")),
+        Line::from(Span::raw("  ←→        cambiar categoría (desplegable)")),
+        Line::from(Span::raw("  Ctrl+S    guardar")),
+        Line::from(Span::raw("  Esc       cancelar")),
+        Line::from(""),
+        Line::from(Span::styled(
+            "Formulario (añadir / editar categoría):",
+            Style::default()
+                .fg(COLOR_PRIMARY)
+                .add_modifier(Modifier::BOLD),
+        )),
+        Line::from(Span::raw("  Tab / ↑↓  cambiar campo")),
+        Line::from(Span::raw("  Enter     activar botón")),
+        Line::from(Span::raw("  Esc       cancelar")),
     ];
 
     let body_area = chunks[1];

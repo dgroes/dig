@@ -312,6 +312,20 @@ pub fn handle_add_category_input(app: &mut App, key: KeyEvent) {
         KeyCode::End => {
             app.input_cursor = app.form_category_name.len();
         }
+        KeyCode::Down => {
+            if crate::ui::widgets::puede_navegar(app) {
+                let siguiente = (app.form_focus + 1) % 3; // campo + 2 botones
+                app.form_focus = siguiente;
+                app.input_cursor = 0;
+            }
+        }
+        KeyCode::Up => {
+            if crate::ui::widgets::puede_navegar(app) {
+                let anterior = (app.form_focus + 3 - 1) % 3;
+                app.form_focus = anterior;
+                app.input_cursor = 0;
+            }
+        }
         _ => {}
     }
 }
@@ -398,6 +412,20 @@ pub fn handle_edit_category_input(app: &mut App, key: KeyEvent) {
         }
         KeyCode::End => {
             app.input_cursor = app.form_category_name.len();
+        }
+        KeyCode::Down => {
+            if crate::ui::widgets::puede_navegar(app) {
+                let siguiente = (app.form_focus + 1) % 3; // campo + 2 botones
+                app.form_focus = siguiente;
+                app.input_cursor = 0;
+            }
+        }
+        KeyCode::Up => {
+            if crate::ui::widgets::puede_navegar(app) {
+                let anterior = (app.form_focus + 3 - 1) % 3;
+                app.form_focus = anterior;
+                app.input_cursor = 0;
+            }
         }
         _ => {}
     }
