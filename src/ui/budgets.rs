@@ -150,7 +150,7 @@ pub fn handle_add_budget_input(app: &mut App, key: KeyEvent) {
             cancelar_alta_presupuesto(app);
         }
         KeyCode::Char(c)
-            if (key.modifiers.is_empty() || key.modifiers == KeyModifiers::SHIFT)
+            if crate::ui::widgets::es_caracter_escribible(key.modifiers)
                 && app.form_focus < 2 =>
         {
             let cursor = app.input_cursor;
@@ -174,9 +174,8 @@ pub fn handle_add_budget_input(app: &mut App, key: KeyEvent) {
             let cursor = app.input_cursor;
             let campo = campo_presupuesto(app);
             if cursor < campo.len() {
-                let new_cursor = next_char_boundary(campo, cursor);
                 campo_presupuesto_mut(app).remove(cursor);
-                app.input_cursor = new_cursor;
+                app.input_cursor = cursor;
             }
         }
         KeyCode::Left => {
@@ -266,9 +265,9 @@ fn prev_char_boundary(s: &str, byte_idx: usize) -> usize {
 /// Avanza al límite de carácter siguiente desde un offset en bytes.
 fn next_char_boundary(s: &str, byte_idx: usize) -> usize {
     s[byte_idx..]
-        .char_indices()
+        .chars()
         .next()
-        .map(|(i, _)| byte_idx + i)
+        .map(|c| byte_idx + c.len_utf8())
         .unwrap_or(s.len())
 }
 

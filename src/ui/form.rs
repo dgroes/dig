@@ -52,9 +52,9 @@ fn prev_char_boundary(s: &str, byte_idx: usize) -> usize {
 /// Avanza al límite de carácter siguiente desde un offset en bytes.
 fn next_char_boundary(s: &str, byte_idx: usize) -> usize {
     s[byte_idx..]
-        .char_indices()
+        .chars()
         .next()
-        .map(|(i, _)| byte_idx + i)
+        .map(|c| byte_idx + c.len_utf8())
         .unwrap_or(s.len())
 }
 
@@ -322,7 +322,7 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             return;
         }
         KeyCode::Char(c)
-            if key.modifiers.is_empty() || key.modifiers == KeyModifiers::SHIFT =>
+            if crate::ui::widgets::es_caracter_escribible(key.modifiers) =>
         {
             if app.form_focus == 2 || app.form_focus >= 4 {
                 // Categoría es desplegable y los botones no son editables.
@@ -364,10 +364,9 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             let cursor = app.input_cursor;
             let campo = campo_en_foco(app);
             if cursor < campo.len() {
-                let new_cursor = next_char_boundary(campo, cursor);
                 let _ = campo;
                 campo_en_foco_mut(app).remove(cursor);
-                app.input_cursor = new_cursor;
+                app.input_cursor = cursor;
             }
         }
         KeyCode::Left => {

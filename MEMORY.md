@@ -13,6 +13,11 @@ Estado: UI Ratatui completa, formulario corregido, categorías con category_id i
 - `src/ui/help.rs`: documentación de teclas de categorías y formularios (incluye navegación con ↑↓).
 - `src/ui/confirm_delete.rs`, `src/ui/mod.rs`: manejan DeleteTarget::Category.
 - `src/ui/budgets.rs` / `src/budget.rs`: presupuesto sin día (`Budget { year, month, amount }`, `add(year, month, amount)`). Tecla `a` abre `View::AddBudget` (Mes YYYY-MM + Monto, botones GUARDAR/CANCELAR, Tab/↑↓/Ctrl+S/Esc); reutiliza `form_date`, `form_amount`, `form_focus`, `input_cursor`. Valida mes YYYY-MM (añade `-01` para `NaiveDate`) y monto > 0; lista muestra `YYYY-MM`. JSON antiguo con `day` se ignora al leer y se reescribe sin `day` al guardar.
+- `src/config.rs`: configuración persistente en `data/config.json` (`dir`, `movements_file`, `budgets_file`, `categories_file`). `config::init()` al arrancar; `config::save()` valida, crea carpeta, limpia comillas y añade `.json` si falta. tracker/budget/category obtienen sus rutas de `config::*_path()`.
+- `src/ui/data.rs`: pantalla `View::Data` (tecla `D` en Movimientos): Carpeta + 3 archivos (movimientos, presupuestos, categorías), botones GUARDAR/CANCELAR, Tab/↑↓/←→/Ctrl+S/Esc. Al guardar persiste config, recarga datos (`App::reload_data`) y asegura `Sin categoría` + migración `category_id == 0`.
+- `src/app.rs`: `reload_data()` carga las 3 fuentes desde la config activa; `App::new` recibe vectores vacíos y main llama `config::init()` + `reload_data()`.
+- `src/ui/widgets.rs`: color de estado rojo si el mensaje contiene `error` o `inválid` (sin distinguir mayúsculas).
+- `src/ui/movements.rs`: `D` abre Datos; reindexar IDs pasa a `R`. Footer incluye `D datos`; ayuda actualizada.
 
 ## Errores a evitar
 - Nunca llamar a `category::delete` desde funciones `render_*`: borra la categoría al renderizar. Para comprobar uso, contar `app.movements` por `category_id` (solo lectura). El borrado real va solo en el handler de confirmación.
@@ -22,6 +27,11 @@ Estado: UI Ratatui completa, formulario corregido, categorías con category_id i
 ## Cómo funciona el cooldown
 - `accept_key(code)`: rechaza la misma tecla si se presionó hace <120ms.
 - `main.rs`: ignora eventos no-Press; vistas de texto sin cooldown; otras vistas usan accept_key antes de handle_input.
+
+- Al capturar texto, permitir `es_caracter_escribible` (vacío, SHIFT, ALT o CONTROL+ALT): en teclado español AltGr llega como CONTROL+ALT y sin esto se perdían `\`, `@`, `|`, etc. (rutas de Windows sin barras).
+- El color de estado usa `to_lowercase()` para detectar `Error`/`error` e `inválid`.
+- `next_char_boundary` debe avanzar `c.len_utf8()` del carácter en `byte_idx` (antes devolvía el mismo índice y la flecha derecha no movía el cursor).
+- Aceptar `KeyEventKind::Press` y `Repeat` (solo ignorar `Release`) para que mantener pulsado Backspace/flechas repita.
 
 ## Tests
 - `cargo test` -> 7 tests pasan (tracker).
