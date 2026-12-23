@@ -40,6 +40,7 @@ pub struct App {
     pub form_date: String,
     pub form_desc: String,
     pub form_category: String,
+    pub form_category_id: u64,
     pub form_category_index: usize,
     pub form_category_name: String,
     pub form_amount: String,
@@ -75,6 +76,7 @@ impl App {
             form_date: String::new(),
             form_desc: String::new(),
             form_category: String::new(),
+            form_category_id: 0,
             form_category_index: 0,
             form_category_name: String::new(),
             form_amount: String::new(),
@@ -100,6 +102,16 @@ impl App {
 
     pub fn selected_category(&self) -> Option<&Category> {
         self.categories.get(self.selected_category)
+    }
+
+    /// Resuelve el nombre de una categoría por su ID.
+    /// Devuelve "Sin categoría" si no se encuentra.
+    pub fn category_name_by_id(&self, category_id: u64) -> String {
+        self.categories
+            .iter()
+            .find(|c| c.id == category_id)
+            .map(|c| c.name.clone())
+            .unwrap_or_else(|| "Sin categoría".to_string())
     }
 
     pub fn accept_key(&mut self, code: crossterm::event::KeyCode) -> bool {

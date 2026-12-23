@@ -92,14 +92,14 @@ pub enum DeleteResult {
 /// de movimientos que la usan (no la elimina).
 pub fn delete(id: u64) -> Result<DeleteResult, io::Error> {
     let mut categories: Vec<Category> = load_document(DEFAULT_PATH)?;
-    let category_name = match categories.iter().find(|c| c.id == id) {
-        Some(c) => c.name.clone(),
-        None => return Ok(DeleteResult::NotFound),
-    };
+    let category_exists = categories.iter().any(|c| c.id == id);
+    if !category_exists {
+        return Ok(DeleteResult::NotFound);
+    }
 
-    // Verificar si la categoría está en uso en movimientos.
+    // Verificar si la categoría está en uso en movimientos (por category_id).
     let movements: Vec<crate::tracker::Movement> = load_document(MOVEMENTS_PATH)?;
-    let in_use_count = movements.iter().filter(|m| m.category == category_name).count();
+    let in_use_count = movements.iter().filter(|m| m.category_id == id).count();
 
     if in_use_count > 0 {
         return Ok(DeleteResult::InUse { count: in_use_count });
@@ -112,18 +112,18 @@ pub fn delete(id: u64) -> Result<DeleteResult, io::Error> {
 
 /// Elimina una categoría y reasigna todos los movimientos que la usaban
 /// a otra categoría (por defecto "Sin categoría").
-pub fn delete_with_reassign(id: u64, reassign_to: &str) -> Result<bool, io::Error> {
+pub fn delete_with_reassign(id: u64, reassign_to: u64) -> Result<bool, io::Error> {
     let mut categories: Vec<Category> = load_document(DEFAULT_PATH)?;
-    let category_name = match categories.iter().find(|c| c.id == id) {
-        Some(c) => c.name.clone(),
-        None => return Ok(false),
-    };
+    let category_exists = categories.iter().any(|c| c.id == id);
+    if !category_exists {
+        return Ok(false);
+    }
 
-    // Reasignar movimientos que usaban esta categoría.
+    // Reasignar movimientos que usaban esta categoría (por category_id).
     let mut movements: Vec<crate::tracker::Movement> = load_document(MOVEMENTS_PATH)?;
     for m in &mut movements {
-        if m.category == category_name {
-            m.category = reassign_to.to_string();
+        if m.category_id == id {
+            m.category_id = reassign_to;
         }
     }
     save_document(MOVEMENTS_PATH, &movements);

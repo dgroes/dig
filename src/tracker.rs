@@ -12,7 +12,7 @@ pub struct Movement {
     pub id: u64,
     pub date: String,
     pub description: String,
-    pub category: String,
+    pub category_id: u64,
     pub amount: i64,
     pub created_at: String,
 }
@@ -23,12 +23,12 @@ impl HasId for Movement {
     }
 }
 
-pub fn add(date: String, description: String, category: String, amount: i64) -> Movement {
+pub fn add(date: String, description: String, category_id: u64, amount: i64) -> Movement {
     let movement = Movement {
         id: next_id::<Movement>(DEFAULT_PATH),
         date,
         description,
-        category,
+        category_id,
         amount,
         created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
     };
@@ -82,7 +82,7 @@ pub fn edit(
     id: u64,
     new_date: Option<String>,
     new_desc: Option<String>,
-    new_category: Option<String>,
+    new_category_id: Option<u64>,
     new_amount: Option<i64>,
 ) -> Result<bool, io::Error> {
     // El "?" al final, es para desempaquetar un Result
@@ -99,8 +99,8 @@ pub fn edit(
             if let Some(desc) = new_desc {
                 m.description = desc;
             }
-            if let Some(category) = new_category {
-                m.category = category;
+            if let Some(category_id) = new_category_id {
+                m.category_id = category_id;
             }
             if let Some(amount) = new_amount {
                 m.amount = amount;
@@ -161,12 +161,12 @@ mod tests {
             let m = add(
                 "2026-12-21".to_string(),
                 "Helado".to_string(),
-                "Snack".to_string(),
+                1, // category_id
                 640,
             );
 
             assert_eq!(m.description, "Helado");
-            assert_eq!(m.category, "Snack");
+            assert_eq!(m.category_id, 1);
             assert_eq!(m.amount, 640);
             assert_eq!(m.id, 1);
 
@@ -181,8 +181,8 @@ mod tests {
         with_movements_file(|| {
             fs::write(DEFAULT_PATH, "[]").unwrap();
 
-            add("2026-12-21".to_string(), "A".to_string(), "Cat".to_string(), 100);
-            add("2026-12-22".to_string(), "B".to_string(), "Cat".to_string(), 200);
+            add("2026-12-21".to_string(), "A".to_string(), 1, 100);
+            add("2026-12-22".to_string(), "B".to_string(), 2, 200);
 
             let list = list_m().unwrap();
             assert_eq!(list.len(), 2);
@@ -196,8 +196,8 @@ mod tests {
         with_movements_file(|| {
             fs::write(DEFAULT_PATH, "[]").unwrap();
 
-            add("2026-12-21".to_string(), "A".to_string(), "Cat".to_string(), 100);
-            add("2026-12-22".to_string(), "B".to_string(), "Cat".to_string(), 200);
+            add("2026-12-21".to_string(), "A".to_string(), 1, 100);
+            add("2026-12-22".to_string(), "B".to_string(), 2, 200);
 
             let result = delete(1).unwrap();
             assert!(result);
@@ -224,13 +224,13 @@ mod tests {
         with_movements_file(|| {
             fs::write(DEFAULT_PATH, "[]").unwrap();
 
-            add("2026-12-21".to_string(), "Original".to_string(), "Cat".to_string(), 100);
+            add("2026-12-21".to_string(), "Original".to_string(), 1, 100);
 
             let result = edit(
                 1,
                 Some("2026-12-22".to_string()),
                 Some("Modificado".to_string()),
-                Some("NuevaCat".to_string()),
+                Some(2),
                 Some(999),
             )
             .unwrap();
@@ -239,7 +239,7 @@ mod tests {
             let list = list_m().unwrap();
             assert_eq!(list[0].date, "2026-12-22");
             assert_eq!(list[0].description, "Modificado");
-            assert_eq!(list[0].category, "NuevaCat");
+            assert_eq!(list[0].category_id, 2);
             assert_eq!(list[0].amount, 999);
         });
     }
@@ -249,9 +249,9 @@ mod tests {
         with_movements_file(|| {
             fs::write(DEFAULT_PATH, "[]").unwrap();
 
-            add("2026-12-21".to_string(), "A".to_string(), "Cat".to_string(), 100);
-            add("2026-12-22".to_string(), "B".to_string(), "Cat".to_string(), -50);
-            add("2026-11-01".to_string(), "C".to_string(), "Cat".to_string(), 300);
+            add("2026-12-21".to_string(), "A".to_string(), 1, 100);
+            add("2026-12-22".to_string(), "B".to_string(), 2, -50);
+            add("2026-11-01".to_string(), "C".to_string(), 1, 300);
 
             let total_dic = summary(2026, 12).unwrap();
             assert_eq!(total_dic, 50); // 100 + (-50)
@@ -266,8 +266,8 @@ mod tests {
         with_movements_file(|| {
             fs::write(DEFAULT_PATH, "[]").unwrap();
 
-            add("2026-12-21".to_string(), "A".to_string(), "Cat".to_string(), 100);
-            add("2026-12-22".to_string(), "B".to_string(), "Cat".to_string(), 200);
+            add("2026-12-21".to_string(), "A".to_string(), 1, 100);
+            add("2026-12-22".to_string(), "B".to_string(), 2, 200);
             delete(1).unwrap(); // queda solo el #2
 
             let result = reindex().unwrap();

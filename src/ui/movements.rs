@@ -24,6 +24,20 @@ pub fn editar_seleccionado(app: &mut App) {
 pub fn abrir_alta(app: &mut App) {
     app.view = View::AddMovement;
     crate::ui::form::limpiar_formulario(app);
+    // Establecer "Sin categoría" por defecto.
+    if let Some(default) = app
+        .categories
+        .iter()
+        .find(|c| c.name == "Sin categoría")
+    {
+        app.form_category_id = default.id;
+        app.form_category = default.name.clone();
+        app.form_category_index = app
+            .categories
+            .iter()
+            .position(|c| c.id == default.id)
+            .unwrap_or(0);
+    }
 }
 
 /// Elimina el movimiento seleccionado.
@@ -105,7 +119,10 @@ pub fn render_movements(frame: &mut ratatui::Frame, app: &App) {
         .enumerate()
         .skip(scroll)
         .take(visible)
-        .map(|(i, m)| movement_line(m, i == seleccionado))
+        .map(|(i, m)| {
+            let category_name = app.category_name_by_id(m.category_id);
+            movement_line(m, category_name, i == seleccionado)
+        })
         .collect();
 
     let list = List::new(items)
@@ -152,7 +169,7 @@ fn pad_col(text: &str, width: usize) -> String {
     }
 }
 
-fn movement_line(m: &Movement, selected: bool) -> ListItem<'_> {
+fn movement_line<'a>(m: &'a Movement, category_name: String, selected: bool) -> ListItem<'a> {
     let sign = if m.amount >= 0 { "+" } else { "" };
     let amount_str = format!("{}${}", sign, m.amount);
     let amount_style = if m.amount >= 0 {
@@ -164,7 +181,7 @@ fn movement_line(m: &Movement, selected: bool) -> ListItem<'_> {
     let id_col = format!("#{:<3}", m.id);
     let date_col = pad_col(&m.date, 10);
     let desc_col = pad_col(&m.description, 18);
-    let cat_col = pad_col(&m.category, 12);
+    let cat_col = pad_col(&category_name, 12);
     let amount_col = format!("{:>8}", amount_str);
 
     let row_style = if selected {

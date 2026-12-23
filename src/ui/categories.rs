@@ -661,10 +661,7 @@ pub fn handle_confirm_delete_category_input(app: &mut App, key: KeyEvent) {
                             created_at: String::new(),
                         }
                     });
-                    let _ = crate::category::delete_with_reassign(
-                        id,
-                        &default_cat.name,
-                    );
+                    let _ = crate::category::delete_with_reassign(id, default_cat.id);
                     use crate::category::list_m as list_categories;
                     app.categories = list_categories().unwrap_or_default();
                     app.selected_category = app.selected_category.min(app.categories.len().saturating_sub(1));

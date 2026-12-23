@@ -25,6 +25,27 @@ fn main() -> std::io::Result<()> {
 
     let mut app = app::App::new(movimientos, presupuestos, categorias);
 
+    // Migración: asegurar que todo movimiento tenga un category_id válido.
+    // Movimientos antiguos (sin category_id) tienen 0; asignarles "Sin categoría".
+    if let Some(default_cat) = app
+        .categories
+        .iter()
+        .find(|c| c.name == "Sin categoría")
+    {
+        let default_id = default_cat.id;
+        let mut migrated = false;
+        for m in &mut app.movements {
+            if m.category_id == 0 {
+                m.category_id = default_id;
+                migrated = true;
+            }
+        }
+        if migrated {
+            use crate::storage::save_document;
+            save_document("data/movements.json", &app.movements);
+        }
+    }
+
     // Inicializar la terminal en modo TUI
     let mut terminal = ratatui::init();
 

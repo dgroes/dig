@@ -62,6 +62,7 @@ pub fn limpiar_formulario(app: &mut App) {
     app.form_date.clear();
     app.form_desc.clear();
     app.form_category.clear();
+    app.form_category_id = 0;
     app.form_amount.clear();
     app.form_focus = 0;
     app.input_value.clear();
@@ -73,7 +74,13 @@ pub fn limpiar_formulario(app: &mut App) {
 pub fn rellenar_formulario(app: &mut App, m: &Movement) {
     app.form_date = m.date.clone();
     app.form_desc = m.description.clone();
-    app.form_category = m.category.clone();
+    app.form_category_id = m.category_id;
+    app.form_category = app
+        .categories
+        .iter()
+        .find(|c| c.id == m.category_id)
+        .map(|c| c.name.clone())
+        .unwrap_or_else(|| "Sin categoría".to_string());
     app.form_amount = m.amount.to_string();
     app.form_focus = 0;
     app.input_value = m.date.clone();
@@ -85,7 +92,7 @@ pub fn rellenar_formulario(app: &mut App, m: &Movement) {
     app.form_category_index = app
         .categories
         .iter()
-        .position(|c| c.name == m.category)
+        .position(|c| c.id == m.category_id)
         .unwrap_or(0);
 }
 
@@ -94,7 +101,7 @@ fn enviar_formulario(app: &mut App, es_edicion: bool) {
     // Los campos ya se escriben directamente, no hay buffer pendiente.
     let fecha = app.form_date.trim().to_string();
     let descripcion = app.form_desc.trim().to_string();
-    let categoria = app.form_category.trim().to_string();
+    let categoria_id = app.form_category_id;
     let monto: i64 = match app.form_amount.trim().parse() {
         Ok(v) => v,
         Err(_) => {
@@ -113,7 +120,7 @@ fn enviar_formulario(app: &mut App, es_edicion: bool) {
     if descripcion.trim().is_empty() {
         faltantes.push("descripción");
     }
-    if categoria.trim().is_empty() {
+    if app.form_category_id == 0 {
         faltantes.push("categoría");
     }
 
@@ -129,7 +136,7 @@ fn enviar_formulario(app: &mut App, es_edicion: bool) {
                 id,
                 Some(fecha),
                 Some(descripcion),
-                Some(categoria),
+                Some(categoria_id),
                 Some(monto),
             )
             .unwrap_or(false)
@@ -138,7 +145,7 @@ fn enviar_formulario(app: &mut App, es_edicion: bool) {
         }
     } else {
         use crate::tracker::add as add_movement;
-        add_movement(fecha, descripcion, categoria, monto);
+        add_movement(fecha, descripcion, categoria_id, monto);
         true
     };
 
@@ -372,7 +379,9 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
                 } else {
                     app.form_category_index -= 1;
                 }
-                app.form_category = app.categories[app.form_category_index].name.clone();
+                let cat = &app.categories[app.form_category_index];
+                app.form_category_id = cat.id;
+                app.form_category = cat.name.clone();
             }
         }
         KeyCode::Right => {
@@ -387,7 +396,9 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             } else if !app.categories.is_empty() {
                 // Desplegable de categorías: ir a la siguiente.
                 app.form_category_index = (app.form_category_index + 1) % app.categories.len();
-                app.form_category = app.categories[app.form_category_index].name.clone();
+                let cat = &app.categories[app.form_category_index];
+                app.form_category_id = cat.id;
+                app.form_category = cat.name.clone();
             }
         }
         KeyCode::Home => {
