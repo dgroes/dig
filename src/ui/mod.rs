@@ -1,6 +1,7 @@
 mod budgets;
 mod categories;
 mod confirm_delete;
+mod data;
 mod form;
 mod help;
 mod movements;
@@ -33,6 +34,7 @@ pub fn render(frame: &mut Frame, app: &mut App) {
         View::EditCategory => categories::render_edit_category(frame, app),
         View::Budgets => budgets::render_budgets(frame, app),
         View::AddBudget => budgets::render_add_budget(frame, app),
+        View::Data => data::render_data(frame, app),
         View::Summary => summary::render_summary(frame, app),
         View::Help => help::render_help(frame, app),
         View::ConfirmDelete => match app.delete_confirm {
@@ -46,7 +48,7 @@ pub fn render(frame: &mut Frame, app: &mut App) {
 
 /// Maneja una pulsación de teclado según la vista actual.
 pub fn handle_input(app: &mut App, key: KeyEvent) {
-    if key.kind != KeyEventKind::Press {
+    if key.kind == KeyEventKind::Release {
         return;
     }
 
@@ -63,6 +65,7 @@ pub fn handle_input(app: &mut App, key: KeyEvent) {
         View::EditCategory => categories::handle_edit_category_input(app, key),
         View::Budgets => budgets::handle_budgets_input(app, key),
         View::AddBudget => budgets::handle_add_budget_input(app, key),
+        View::Data => data::handle_data_input(app, key),
         View::Summary => match key.code {
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('b') => {
                 app.view = View::Movements;

@@ -18,6 +18,7 @@ pub enum View {
     EditCategory,
     Budgets,
     AddBudget,
+    Data,
     Summary,
     Help,
     ConfirmDelete,
@@ -45,6 +46,10 @@ pub struct App {
     pub form_category_index: usize,
     pub form_category_name: String,
     pub form_amount: String,
+    pub data_dir: String,
+    pub data_movements_file: String,
+    pub data_budgets_file: String,
+    pub data_categories_file: String,
     pub form_focus: usize,
     pub input_value: String,
     pub input_cursor: usize,
@@ -81,6 +86,10 @@ impl App {
             form_category_index: 0,
             form_category_name: String::new(),
             form_amount: String::new(),
+            data_dir: String::new(),
+            data_movements_file: String::new(),
+            data_budgets_file: String::new(),
+            data_categories_file: String::new(),
             form_focus: 0,
             input_value: String::new(),
             input_cursor: 0,
@@ -95,6 +104,38 @@ impl App {
             should_quit: false,
             help_scroll: 0,
         }
+    }
+
+    /// Carga movimientos, presupuestos y categorías desde las rutas configuradas.
+    /// Asegura la categoría por defecto y migra category_id == 0.
+    pub fn reload_data(&mut self) -> std::io::Result<()> {
+        crate::category::ensure_default()?;
+        self.categories = crate::category::list_m()?;
+        self.movements = crate::tracker::list_m()?;
+        self.budgets = crate::budget::list_m()?;
+
+        let default_id = self
+            .categories
+            .iter()
+            .find(|c| c.name == "Sin categoría")
+            .map(|c| c.id)
+            .unwrap_or(0);
+
+        let mut migrated = false;
+        for m in &mut self.movements {
+            if m.category_id == 0 {
+                m.category_id = default_id;
+                migrated = true;
+            }
+        }
+        if migrated {
+            crate::storage::save_document(&crate::config::movements_path(), &self.movements);
+        }
+
+        self.selected = 0;
+        self.selected_category = 0;
+        self.list_scroll = 0;
+        Ok(())
     }
 
     pub fn selected_movement(&self) -> Option<&Movement> {

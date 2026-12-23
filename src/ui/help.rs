@@ -36,6 +36,7 @@ pub fn render_help(frame: &mut ratatui::Frame, app: &mut App) {
         Line::from(Span::raw("  b    ver presupuestos")),
         Line::from(Span::raw("  c    ver categorías")),
         Line::from(Span::raw("  s    ver resumen mensual")),
+        Line::from(Span::raw("  D    ver datos (rutas y archivos)")),
         Line::from(Span::raw("  h    esta ayuda")),
         Line::from(Span::raw("  q    salir")),
         Line::from(""),
@@ -101,6 +102,18 @@ pub fn render_help(frame: &mut ratatui::Frame, app: &mut App) {
         Line::from(Span::raw("  Campos    Mes (YYYY-MM) y Monto")),
         Line::from(Span::raw("  Tab / ↑↓  cambiar campo")),
         Line::from(Span::raw("  Ctrl+S    guardar")),
+        Line::from(Span::raw("  Esc       cancelar")),
+        Line::from(""),
+        Line::from(Span::styled(
+            "Datos (carpeta y archivos JSON):",
+            Style::default()
+                .fg(COLOR_PRIMARY)
+                .add_modifier(Modifier::BOLD),
+        )),
+        Line::from(Span::raw("  Campos    Carpeta, movimientos, presupuestos y categorías")),
+        Line::from(Span::raw("  Tab / ↑↓  cambiar campo")),
+        Line::from(Span::raw("  ←→        mover cursor")),
+        Line::from(Span::raw("  Ctrl+S    guardar y recargar datos")),
         Line::from(Span::raw("  Esc       cancelar")),
     ];
 

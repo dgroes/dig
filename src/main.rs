@@ -1,49 +1,23 @@
 mod app;
 mod budget;
+mod category;
+mod config;
 mod storage;
 mod tracker;
 mod ui;
 mod utils;
-mod category;
 
 use crossterm::event::{self, Event, KeyEventKind};
 use crate::app::View;
-use tracker::list_m;
 use ui::{handle_input, render};
 
 fn main() -> std::io::Result<()> {
-    let movimientos = list_m().unwrap_or_default();
-    let presupuestos = budget::list_m().unwrap_or_default();
-    let mut categorias = category::list_m().unwrap_or_default();
+    // Cargar configuración de datos (data/config.json) antes de leer nada.
+    config::init();
 
-    // Asegurar que exista la categoría por defecto "Sin categoría".
-    if !categorias.iter().any(|c| c.name == "Sin categoría") {
-        use crate::category::add as add_category;
-        add_category("Sin categoría".to_string());
-        categorias = category::list_m().unwrap_or_default();
-    }
-
-    let mut app = app::App::new(movimientos, presupuestos, categorias);
-
-    // Migración: asegurar que todo movimiento tenga un category_id válido.
-    // Movimientos antiguos (sin category_id) tienen 0; asignarles "Sin categoría".
-    if let Some(default_cat) = app
-        .categories
-        .iter()
-        .find(|c| c.name == "Sin categoría")
-    {
-        let default_id = default_cat.id;
-        let mut migrated = false;
-        for m in &mut app.movements {
-            if m.category_id == 0 {
-                m.category_id = default_id;
-                migrated = true;
-            }
-        }
-        if migrated {
-            use crate::storage::save_document;
-            save_document("data/movements.json", &app.movements);
-        }
+    let mut app = app::App::new(Vec::new(), Vec::new(), Vec::new());
+    if let Err(e) = app.reload_data() {
+        app.status = format!("Error al cargar los datos: {e}");
     }
 
     // Inicializar la terminal en modo TUI
@@ -69,8 +43,9 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut app::App) -> std:
         // para que el splash avance solo al cumplir 1 segundo.
         if event::poll(std::time::Duration::from_millis(100))? {
             if let Event::Key(key) = event::read()? {
-                // Ignorar eventos que no sean de presionar (evita doble evento Press+Release)
-                if key.kind != KeyEventKind::Press {
+                // Ignorar solo eventos de soltar: permitir Press y Repeat
+                // para que mantener pulsada una tecla (borrar, flechas) repita.
+                if key.kind == KeyEventKind::Release {
                     continue;
                 }
 
@@ -83,6 +58,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut app::App) -> std:
                         | View::AddCategory
                         | View::EditCategory
                         | View::AddBudget
+                        | View::Data
                 );
                 if !is_text_view && !app.accept_key(key.code) {
                     continue;

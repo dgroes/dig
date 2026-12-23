@@ -2,10 +2,9 @@ use chrono::{Datelike, Local, NaiveDate};
 use serde::{Deserialize, Serialize};
 use std::io::{self};
 
+use crate::config;
 use crate::storage::{load_document, save_document};
 use crate::utils::{HasId, next_id};
-
-const DEFAULT_PATH: &str = "data/movements.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Movement {
@@ -24,8 +23,9 @@ impl HasId for Movement {
 }
 
 pub fn add(date: String, description: String, category_id: u64, amount: i64) -> Movement {
+    let path = config::movements_path();
     let movement = Movement {
-        id: next_id::<Movement>(DEFAULT_PATH),
+        id: next_id::<Movement>(&path),
         date,
         description,
         category_id,
@@ -33,21 +33,21 @@ pub fn add(date: String, description: String, category_id: u64, amount: i64) -> 
         created_at: Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
     };
 
-    let mut movements = load_document(DEFAULT_PATH).unwrap_or_default();
+    let mut movements = load_document(&path).unwrap_or_default();
 
     movements.push(movement.clone());
 
-    save_document(DEFAULT_PATH, &movements);
+    save_document(&path, &movements);
     reindex();
     movement
 }
 
 pub fn list_m() -> Result<Vec<Movement>, io::Error> {
-    load_document(DEFAULT_PATH)
+    load_document(&config::movements_path())
 }
 
 pub fn summary(year: i32, month: u32) -> Result<i64, io::Error> {
-    let movements: Vec<Movement> = load_document(DEFAULT_PATH)?;
+    let movements: Vec<Movement> = load_document(&config::movements_path())?;
 
     let mut totals: Vec<i64> = Vec::new();
 
@@ -65,14 +65,15 @@ pub fn summary(year: i32, month: u32) -> Result<i64, io::Error> {
 }
 
 pub fn delete(id: u64) -> Result<bool, io::Error> {
-    let mut movements: Vec<Movement> = load_document(DEFAULT_PATH)?;
+    let path = config::movements_path();
+    let mut movements: Vec<Movement> = load_document(&path)?;
     let len_before = movements.len();
 
     movements.retain(|m| m.id != id);
 
     let deleted = movements.len() < len_before;
     if deleted {
-        save_document(DEFAULT_PATH, &movements);
+        save_document(&path, &movements);
     }
 
     Ok(deleted)
@@ -86,7 +87,8 @@ pub fn edit(
     new_amount: Option<i64>,
 ) -> Result<bool, io::Error> {
     // El "?" al final, es para desempaquetar un Result
-    let mut movements: Vec<Movement> = load_document(DEFAULT_PATH)?;
+    let path = config::movements_path();
+    let mut movements: Vec<Movement> = load_document(&path)?;
     let mut result = false;
 
     // Se usa &mut para modificar el elemento dentro del vector sin destruirlo
@@ -110,13 +112,14 @@ pub fn edit(
     }
 
     if result {
-        save_document(DEFAULT_PATH, &movements);
+        save_document(&path, &movements);
     }
     Ok(result)
 }
 
 pub fn reindex() -> Result<bool, io::Error> {
-    let mut movements: Vec<Movement> = load_document(DEFAULT_PATH)?;
+    let path = config::movements_path();
+    let mut movements: Vec<Movement> = load_document(&path)?;
     let mut counter = 1;
 
     for m in &mut movements {
@@ -124,7 +127,7 @@ pub fn reindex() -> Result<bool, io::Error> {
         counter += 1;
     }
 
-    save_document(DEFAULT_PATH, &movements);
+    save_document(&path, &movements);
     // OK(true): Compartimento de éxito, que guarda un bool
     // Err(io::Error) el compartimento de fallo, que guarde un error de entrada/salida (como "no se eencontró el archivo", "disco lleno", etc)
     Ok(true)
@@ -135,6 +138,9 @@ mod tests {
     use super::*;
     use std::fs;
     use std::sync::Mutex;
+
+    // En tests se usa siempre la ruta por defecto (config sin inicializar).
+    const DEFAULT_PATH: &str = "data/movements.json";
 
     /// Mutex global para serializar acceso al archivo de movimientos
     /// (evita que tests en paralelo se interfieran).

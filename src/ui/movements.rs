@@ -248,7 +248,7 @@ pub fn render_movements(frame: &mut ratatui::Frame, app: &App) {
     crate::ui::widgets::render_footer(
         frame,
         areas[2],
-        "↑↓ mover · a añadir · e editar · d borrar · b presup. · c cats · s resumen · h ayuda · q salir",
+        "↑↓ mover · a añadir · e editar · d borrar · b presup. · c cats · s resumen · D datos · h ayuda · q salir",
     );
 }
 
@@ -345,6 +345,9 @@ pub fn handle_movements_input(app: &mut App, key: KeyEvent) {
             eliminar_seleccionado(app);
         }
         KeyCode::Char('D') => {
+            crate::ui::data::abrir_datos(app);
+        }
+        KeyCode::Char('R') => {
             // reindexar IDs (utilidad del programador)
             use crate::tracker::reindex;
             let _ = reindex();

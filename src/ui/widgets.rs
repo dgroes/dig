@@ -1,3 +1,4 @@
+use crossterm::event::KeyModifiers;
 use ratatui::{
     layout::{Alignment, Constraint, Layout, Rect},
     style::{Color, Modifier, Style},
@@ -7,6 +8,15 @@ use ratatui::{
 use std::time::Instant;
 
 use crate::app::App;
+
+/// true si las teclas modificadoras corresponden a un carácter escribible.
+/// En teclados españoles, AltGr llega como CONTROL+ALT (p. ej. `\`, `@`, `|`).
+pub fn es_caracter_escribible(mods: KeyModifiers) -> bool {
+    mods.is_empty()
+        || mods == KeyModifiers::SHIFT
+        || mods == KeyModifiers::ALT
+        || mods == (KeyModifiers::CONTROL | KeyModifiers::ALT)
+}
 
 // Colores de la interfaz (mensajes en español, código en inglés).
 pub const COLOR_PRIMARY: Color = Color::Yellow;
@@ -33,22 +43,20 @@ pub fn render_splash(frame: &mut ratatui::Frame) {
 
 /// Renderiza el encabezado de cada pantalla con título y estado.
 pub fn render_header(frame: &mut ratatui::Frame, area: Rect, titulo: &str, app: &App) {
+    let status_lower = app.status.to_lowercase();
+    let status_color = if status_lower.contains("error") || status_lower.contains("inválid") {
+        COLOR_DANGER
+    } else {
+        COLOR_SUCCESS
+    };
+
     let linea = Line::from(vec![
         Span::styled(
             titulo,
             Style::default().fg(COLOR_PRIMARY).add_modifier(Modifier::BOLD),
         ),
         Span::raw("   |   "),
-        Span::styled(
-            &app.status,
-            Style::default().fg(if app.status.contains("error")
-                || app.status.contains("inválid")
-            {
-                COLOR_DANGER
-            } else {
-                COLOR_SUCCESS
-            }),
-        ),
+        Span::styled(&app.status, Style::default().fg(status_color)),
     ]);
     let parrafo = Paragraph::new(linea).block(
         Block::default()
