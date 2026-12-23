@@ -1,8 +1,8 @@
 use ratatui::{
     layout::{Constraint, Layout, Rect},
-    style::{Modifier, Style},
+    style::{Color, Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, Borders, List, ListItem, ListState},
+    widgets::{Block, Borders, List, ListItem, ListState, Paragraph},
 };
 use crossterm::event::{KeyCode, KeyEvent};
 
@@ -68,39 +68,148 @@ pub fn ajustar_desplazamiento(app: &mut App) {
     }
 }
 
+/// Un ítem estilizado del encabezado con su ancho visible.
+struct HeaderItem {
+    spans: Vec<Span<'static>>,
+    width: usize,
+}
+
+/// Crea un ítem "Etiqueta: valor" para el encabezado.
+fn header_item(label: &str, value: String, color: Color) -> HeaderItem {
+    let spans = vec![
+        Span::styled(format!("{label}: "), Style::default().fg(COLOR_DIM)),
+        Span::styled(value.clone(), Style::default().fg(color)),
+    ];
+    HeaderItem {
+        width: label.chars().count() + 2 + value.chars().count(),
+        spans,
+    }
+}
+
+/// Empaqueta los ítems en filas según el ancho disponible (grid responsivo).
+fn pack_header_items(items: Vec<HeaderItem>, max_width: usize) -> Vec<Line<'static>> {
+    const SEP: &str = "  ·  ";
+    let sep_width = SEP.chars().count();
+    let max_width = max_width.max(1);
+
+    let mut lines: Vec<Line<'static>> = Vec::new();
+    let mut current: Vec<Span<'static>> = Vec::new();
+    let mut current_width = 0usize;
+
+    for item in items {
+        let needed = if current.is_empty() {
+            item.width
+        } else {
+            sep_width + item.width
+        };
+        if !current.is_empty() && current_width + needed > max_width {
+            lines.push(Line::from(current));
+            current = Vec::new();
+            current_width = 0;
+        }
+        if !current.is_empty() {
+            current.push(Span::raw(SEP));
+            current_width += sep_width;
+        }
+        current.extend(item.spans);
+        current_width += item.width;
+    }
+
+    if !current.is_empty() {
+        lines.push(Line::from(current));
+    }
+    if lines.is_empty() {
+        lines.push(Line::from(""));
+    }
+    lines
+}
+
 /// Renderiza la lista de movimientos con desplazamiento.
 pub fn render_movements(frame: &mut ratatui::Frame, app: &App) {
-   let areas = Layout::vertical([
-        Constraint::Length(3), // cabecera
-        Constraint::Min(0),    // lista
-        Constraint::Length(4), // barra de ayuda (permite 2 líneas con bordes)
+    use chrono::Datelike;
+
+    let movimientos = &app.movements;
+    let total: i64 = movimientos.iter().map(|m| m.amount).sum();
+
+    // Presupuesto y gasto del mes en curso.
+    let hoy = chrono::Local::now();
+    let (anio_actual, mes_actual) = (hoy.year(), hoy.month());
+
+    let presupuesto_mes: i64 = app
+        .budgets
+        .iter()
+        .filter(|b| b.year == anio_actual as u32 && b.month == mes_actual)
+        .map(|b| b.amount)
+        .sum();
+
+    // Gastos del mes: solo movimientos negativos cuya fecha caiga en el mes actual.
+    let gasto_mes: i64 = movimientos
+        .iter()
+        .filter(|m| m.amount < 0)
+        .filter(|m| {
+            chrono::NaiveDate::parse_from_str(&m.date, "%Y-%m-%d")
+                .map(|f| f.year() == anio_actual && f.month() == mes_actual)
+                .unwrap_or(false)
+        })
+        .map(|m| m.amount.saturating_abs())
+        .sum();
+
+    let superado = presupuesto_mes > 0 && gasto_mes > presupuesto_mes;
+    let color_gasto = if superado { COLOR_DANGER } else { COLOR_TEXT };
+
+    let valor_presupuesto = if presupuesto_mes > 0 {
+        format!("${presupuesto_mes}")
+    } else {
+        "—".to_string()
+    };
+    let color_presupuesto = if presupuesto_mes > 0 { COLOR_TEXT } else { COLOR_DIM };
+
+    let valor_gasto = if presupuesto_mes > 0 {
+        let porcentaje = (gasto_mes as f64 / presupuesto_mes as f64 * 100.0).round() as i64;
+        format!("${gasto_mes} ({porcentaje}%)")
+    } else {
+        format!("${gasto_mes}")
+    };
+
+    // Construir ítems y empaquetarlos según el ancho de la terminal.
+    let items = vec![
+        header_item(
+            "Total",
+            format!("${total}"),
+            if total >= 0 { COLOR_SUCCESS } else { COLOR_DANGER },
+        ),
+        header_item("Movimientos", format!("{}", movimientos.len()), COLOR_TEXT),
+        header_item("Presupuesto", valor_presupuesto, color_presupuesto),
+        header_item("Gastado", valor_gasto, color_gasto),
+    ];
+
+    let max_item_width = frame.area().width.saturating_sub(4) as usize;
+    let item_lines = pack_header_items(items, max_item_width);
+
+    // Cabecera: 2 bordes + 1 fila título/estado + filas de ítems.
+    let max_header_height = frame.area().height.saturating_sub(6).max(4);
+    let header_height = (3 + item_lines.len() as u16).min(max_header_height);
+
+    let areas = Layout::vertical([
+        Constraint::Length(header_height), // cabecera (título/estado + estadísticas)
+        Constraint::Min(0),                // lista
+        Constraint::Length(4),             // barra de ayuda (permite 2 líneas con bordes)
     ])
     .split(frame.area());
 
     crate::ui::widgets::render_header(frame, areas[0], "Movimientos", app);
 
-    let movimientos = &app.movements;
-    let total: i64 = movimientos.iter().map(|m| m.amount).sum();
-
-    // Estadísticas rápidas en la cabecera (al pie del título).
-    let stats = Line::from(vec![
-        Span::styled("Total: ", Style::default().fg(COLOR_DIM)),
-        Span::styled(
-            format!("${total}  "),
-            Style::default().fg(if total >= 0 { COLOR_SUCCESS } else { COLOR_DANGER }),
-        ),
-        Span::styled("Movimientos: ", Style::default().fg(COLOR_DIM)),
-        Span::styled(
-            format!("{}", movimientos.len()),
-            Style::default().fg(COLOR_TEXT),
-        ),
-    ]);
-    frame.render_widget(stats, Rect {
-        x: areas[0].left() + 2,
-        y: areas[0].top() + 1,
-        width: areas[0].width.saturating_sub(4),
-        height: 1,
-    });
+    // Estadísticas en las filas interiores bajo el título/estado.
+    let stats_height = areas[0].height.saturating_sub(3);
+    if stats_height > 0 {
+        let stats_area = Rect {
+            x: areas[0].left() + 1,
+            y: areas[0].top() + 2,
+            width: areas[0].width.saturating_sub(2),
+            height: stats_height,
+        };
+        frame.render_widget(Paragraph::new(item_lines), stats_area);
+    }
 
     // Lista con desplazamiento.
     let visible = areas[1].height.saturating_sub(2) as usize;

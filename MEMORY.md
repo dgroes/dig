@@ -3,15 +3,19 @@
 Estado: UI Ratatui completa, formulario corregido, categorías con category_id implementadas.
 
 ## Cambios principales
-- `src/main.rs`: filtra solo `KeyEventKind::Press` y usa `app.accept_key()`. Carga categorías y asegura "Sin categoría" por defecto. Migra movimientos existentes (category_id=0 → ID de "Sin categoría").
+- `src/main.rs`: filtra solo `KeyEventKind::Press` y usa `app.accept_key()`. Vistas de texto (movimientos y categorías) sin cooldown. Carga categorías y asegura "Sin categoría" por defecto. Migra movimientos existentes (category_id=0 → ID de "Sin categoría").
 - `src/app.rs`: `NAV_COOLDOWN=80ms`, `INPUT_COOLDOWN=120ms`, `accept_key()`. Vistas: Categories/AddCategory/EditCategory. DeleteTarget::Category. Campos: categories, selected_category, form_category_id, form_category_index. Método `category_name_by_id(id)`.
 - `src/tracker.rs`: `Movement.category_id: u64` (reemplaza `category: String`). `add(..., category_id: u64, ...)`, `edit(..., new_category_id: Option<u64>, ...)`. 7 tests con Mutex (todos pasan).
 - `src/category.rs`: add, list_m, edit, delete (detecta uso por category_id), delete_with_reassign(id, reassign_to: u64), ensure_default, get_default. Quitado reindex.
-- `src/ui/form.rs`: campo Categoría es desplegable (↑↓ cicla categorías por ID). input_cursor en BYTES para UTF-8. Enter/Space activan botón GUARDAR/CANCELAR. Guarda form_category_id.
-- `src/ui/categories.rs`: listado, añadir, editar, eliminar con advertencia si está en uso y reasignación a "Sin categoría".
-- `src/ui/movements.rs`: tecla `c` abre categorías. Muestra nombre de categoría resuelto desde category_id.
-- `src/ui/help.rs`: documentación de teclas de categorías y formulario.
+- `src/ui/form.rs`: foco con Tab/↑↓ (4 campos + 2 botones, cooldown `puede_navegar`); campo Categoría es desplegable (←→ cicla categorías por ID). input_cursor en BYTES para UTF-8. Enter/Space activan botón GUARDAR/CANCELAR. Guarda form_category_id.
+- `src/ui/categories.rs`: listado, añadir, editar, eliminar con advertencia si está en uso y reasignación a "Sin categoría". Formularios de categoría usan Tab/↑↓ (nombre + 2 botones) y Home/End/←→ para el cursor.
+- `src/ui/movements.rs`: tecla `c` abre categorías. Muestra nombre de categoría resuelto desde category_id. Encabezado responsivo: empaqueta en filas (grid) `Total`, `Movimientos`, `Presupuesto` (suma budgets del año/mes actual) y `Gastado $X (P%)` (gastos negativos del mes actual); en rojo si supera el presupuesto. La altura de la cabecera se calcula según filas necesarias.
+- `src/ui/help.rs`: documentación de teclas de categorías y formularios (incluye navegación con ↑↓).
 - `src/ui/confirm_delete.rs`, `src/ui/mod.rs`: manejan DeleteTarget::Category.
+
+## Errores a evitar
+- Nunca llamar a `category::delete` desde funciones `render_*`: borra la categoría al renderizar. Para comprobar uso, contar `app.movements` por `category_id` (solo lectura). El borrado real va solo en el handler de confirmación.
+- `render_header` dibuja título/estado en la fila interior `top()+1`; con cabecera de alto 3 esa es la única fila interior. Para stats/info extra usar cabecera `Length(4)` y dibujar en `top()+2` dentro del borde (nunca encima de la fila del título ni del borde inferior).
 
 ## Cómo funciona el cooldown
 - `accept_key(code)`: rechaza la misma tecla si se presionó hace <120ms.
