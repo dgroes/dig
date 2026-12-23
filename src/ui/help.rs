@@ -36,7 +36,7 @@ pub fn render_help(frame: &mut ratatui::Frame, app: &mut App) {
         Line::from(Span::raw("  b    ver presupuestos")),
         Line::from(Span::raw("  c    ver categorías")),
         Line::from(Span::raw("  s    ver resumen mensual")),
-        Line::from(Span::raw("  D    ver datos (rutas y archivos)")),
+        Line::from(Span::raw("  D / f ver datos (rutas y archivos)")),
         Line::from(Span::raw("  h    esta ayuda")),
         Line::from(Span::raw("  q    salir")),
         Line::from(""),

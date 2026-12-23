@@ -17,7 +17,7 @@ Estado: UI Ratatui completa, formulario corregido, categorías con category_id i
 - `src/ui/data.rs`: pantalla `View::Data` (tecla `D` en Movimientos): Carpeta + 3 archivos (movimientos, presupuestos, categorías), botones GUARDAR/CANCELAR, Tab/↑↓/←→/Ctrl+S/Esc. Al guardar persiste config, recarga datos (`App::reload_data`) y asegura `Sin categoría` + migración `category_id == 0`.
 - `src/app.rs`: `reload_data()` carga las 3 fuentes desde la config activa; `App::new` recibe vectores vacíos y main llama `config::init()` + `reload_data()`.
 - `src/ui/widgets.rs`: color de estado rojo si el mensaje contiene `error` o `inválid` (sin distinguir mayúsculas).
-- `src/ui/movements.rs`: `D` abre Datos; reindexar IDs pasa a `R`. Footer incluye `D datos`; ayuda actualizada.
+- `src/ui/movements.rs`: `D` o `f` abren Datos (footer muestra `f datos` al inicio para terminales estrechos/Termux); reindexar IDs pasa a `R`. Ayuda actualizada.
 
 ## Errores a evitar
 - Nunca llamar a `category::delete` desde funciones `render_*`: borra la categoría al renderizar. Para comprobar uso, contar `app.movements` por `category_id` (solo lectura). El borrado real va solo en el handler de confirmación.
