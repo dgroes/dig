@@ -507,12 +507,34 @@ pub fn render_confirm_delete_category(frame: &mut ratatui::Frame, app: &App) {
         _ => return,
     };
 
-    let categoria_nombre = app
-        .categories
-        .iter()
-        .find(|c| c.id == id)
-        .map(|c| c.name.clone())
-        .unwrap_or_default();
+    let categoria_nombre = match app.categories.iter().find(|c| c.id == id) {
+        Some(c) => c.name.clone(),
+        None => {
+            let lineas = vec![
+                Line::from(Span::styled(
+                    "Categoría no encontrada.",
+                    Style::default().fg(COLOR_DANGER),
+                )),
+                Line::from(""),
+                Line::from(vec![Span::styled(
+                    "s = Cerrar",
+                    Style::default()
+                        .fg(COLOR_PRIMARY)
+                        .add_modifier(Modifier::BOLD),
+                )]),
+            ];
+            let parrafo = Paragraph::new(lineas)
+                .block(
+                    Block::default()
+                        .title(format!(" Eliminar {} #{} ", tipo, id))
+                        .borders(Borders::ALL)
+                        .border_style(Style::default().fg(COLOR_DANGER)),
+                )
+                .alignment(ratatui::layout::Alignment::Center);
+            frame.render_widget(parrafo, dialog_area);
+            return;
+        }
+    };
 
     let es_default = categoria_nombre == "Sin categoría";
 
@@ -545,84 +567,57 @@ pub fn render_confirm_delete_category(frame: &mut ratatui::Frame, app: &App) {
         return;
     }
 
-    // Verificar si está en uso.
-    use crate::category::delete as delete_category;
-    let check = delete_category(id);
+    // Comprobar si está en uso sin efectos secundarios (solo lectura).
+    // Nunca llamar a category::delete aquí: borraría la categoría al renderizar.
+    let en_uso_count = app
+        .movements
+        .iter()
+        .filter(|m| m.category_id == id)
+        .count();
 
-    let lineas = match check {
-        Ok(DeleteResult::InUse { count }) => {
-            vec![
-                Line::from(Span::styled(
-                    format!("La categoría '{}' está en uso por {} movimiento(es).", categoria_nombre, count),
-                    Style::default().fg(COLOR_TEXT),
-                )),
-                Line::from(Span::styled(
-                    "Si se elimina, esos movimientos pasarán a 'Sin categoría'.",
-                    Style::default().fg(COLOR_DIM),
-                )),
-                Line::from(""),
-                Line::from(vec![
-                    Span::styled(
-                        "s = Sí, eliminar y reasignar   ",
-                        Style::default().fg(COLOR_PRIMARY).add_modifier(Modifier::BOLD),
-                    ),
-                    Span::styled(
-                        "n = No",
-                        Style::default().fg(COLOR_DANGER).add_modifier(Modifier::BOLD),
-                    ),
-                ]),
-            ]
-        }
-        Ok(DeleteResult::Deleted) => {
-            // No debería llegar aquí porque todavía no se eliminó, pero por seguridad.
-            vec![
-                Line::from(Span::styled(
-                    format!("¿Está seguro de eliminar la categoría '{}'?", categoria_nombre),
-                    Style::default().fg(COLOR_TEXT),
-                )),
-                Line::from(""),
-                Line::from(vec![
-                    Span::styled(
-                        "s = Sí   ",
-                        Style::default().fg(COLOR_PRIMARY).add_modifier(Modifier::BOLD),
-                    ),
-                    Span::styled(
-                        "n = No",
-                        Style::default().fg(COLOR_DANGER).add_modifier(Modifier::BOLD),
-                    ),
-                ]),
-            ]
-        }
-        Ok(DeleteResult::NotFound) => {
-            vec![
-                Line::from(Span::styled(
-                    "Categoría no encontrada.",
-                    Style::default().fg(COLOR_DANGER),
-                )),
-                Line::from(""),
-                Line::from(vec![
-                    Span::styled(
-                        "s = Cerrar",
-                        Style::default().fg(COLOR_PRIMARY).add_modifier(Modifier::BOLD),
-                    ),
-                ]),
-            ]
-        }
-        Err(_) => {
-            vec![
-                Line::from(Span::styled(
-                    "Error al verificar la categoría.",
-                    Style::default().fg(COLOR_DANGER),
-                )),
-                Line::from(""),
-                Line::from(vec![
-                    Span::styled(
-                        "s = Cerrar",
-                        Style::default().fg(COLOR_PRIMARY).add_modifier(Modifier::BOLD),
-                    ),
-                ]),
-            ]
-        }
+    let lineas = if en_uso_count > 0 {
+        vec![
+            Line::from(Span::styled(
+                format!(
+                    "La categoría '{}' está en uso por {} movimiento(es).",
+                    categoria_nombre, en_uso_count
+                ),
+                Style::default().fg(COLOR_TEXT),
+            )),
+            Line::from(Span::styled(
+                "Si se elimina, esos movimientos pasarán a 'Sin categoría'.",
+                Style::default().fg(COLOR_DIM),
+            )),
+            Line::from(""),
+            Line::from(vec![
+                Span::styled(
+                    "s = Sí, eliminar y reasignar   ",
+                    Style::default().fg(COLOR_PRIMARY).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    "n = No",
+                    Style::default().fg(COLOR_DANGER).add_modifier(Modifier::BOLD),
+                ),
+            ]),
+        ]
+    } else {
+        vec![
+            Line::from(Span::styled(
+                format!("¿Está seguro de eliminar la categoría '{}'?", categoria_nombre),
+                Style::default().fg(COLOR_TEXT),
+            )),
+            Line::from(""),
+            Line::from(vec![
+                Span::styled(
+                    "s = Sí   ",
+                    Style::default().fg(COLOR_PRIMARY).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    "n = No",
+                    Style::default().fg(COLOR_DANGER).add_modifier(Modifier::BOLD),
+                ),
+            ]),
+        ]
     };
 
     let parrafo = Paragraph::new(lineas)

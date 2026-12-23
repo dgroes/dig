@@ -170,7 +170,7 @@ fn enviar_formulario(app: &mut App, es_edicion: bool) {
 /// Renderiza el formulario de añadir/editar movimiento.
 pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_id: Option<u64>) {
     let areas = Layout::vertical([
-        Constraint::Length(3), // título
+        Constraint::Length(4), // título (título/estado + info de edición)
         Constraint::Length(1), // fecha
         Constraint::Length(1), // descripción
         Constraint::Length(1), // categoría
@@ -273,9 +273,9 @@ pub fn render_form(frame: &mut ratatui::Frame, app: &App, titulo: &str, editing_
             Style::default().fg(COLOR_DIM),
         ));
         let info_area = Rect {
-            x: areas[0].left(),
+            x: areas[0].left() + 2,
             y: areas[0].top() + 2,
-            width: areas[0].width,
+            width: areas[0].width.saturating_sub(4),
             height: 1,
         };
         frame.render_widget(info, info_area);
