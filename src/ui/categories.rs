@@ -232,6 +232,16 @@ pub fn handle_categories_input(app: &mut App, key: KeyEvent) {
     }
 }
 
+/// Coloca el cursor al final del nombre si el foco está en el campo de texto.
+fn colocar_cursor_categoria(app: &mut App) {
+    let cursor = if app.form_focus == 0 {
+        app.form_category_name.len()
+    } else {
+        0
+    };
+    app.input_cursor = cursor;
+}
+
 /// Maneja la entrada de teclado en el formulario de añadir categoría.
 pub fn handle_add_category_input(app: &mut App, key: KeyEvent) {
     match key.code {
@@ -258,7 +268,7 @@ pub fn handle_add_category_input(app: &mut App, key: KeyEvent) {
             // Avanzar al siguiente campo/botón.
             let siguiente = (app.form_focus + 1) % 3;
             app.form_focus = siguiente;
-            app.input_cursor = 0;
+            colocar_cursor_categoria(app);
         }
         KeyCode::Char(' ') if app.form_focus == 1 => {
             guardar_categoria(app, false);
@@ -271,20 +281,28 @@ pub fn handle_add_category_input(app: &mut App, key: KeyEvent) {
             app.view = View::Categories;
             return;
         }
-        KeyCode::Char(c) if key.modifiers.is_empty() || key.modifiers == crossterm::event::KeyModifiers::SHIFT => {
+        KeyCode::Char(c)
+            if (key.modifiers.is_empty()
+                || key.modifiers == crossterm::event::KeyModifiers::SHIFT)
+                && app.form_focus == 0 =>
+        {
             let cursor = app.input_cursor;
             app.form_category_name.insert(cursor, c);
             app.input_cursor += c.len_utf8();
         }
         KeyCode::Backspace => {
-            if app.input_cursor > 0 {
-                let cursor = app.input_cursor;
-                let new_cursor = prev_char_boundary(&app.form_category_name, cursor);
-                app.form_category_name.remove(new_cursor);
-                app.input_cursor = new_cursor;
+            if app.form_focus != 0 || app.input_cursor == 0 {
+                return;
             }
+            let cursor = app.input_cursor;
+            let new_cursor = prev_char_boundary(&app.form_category_name, cursor);
+            app.form_category_name.remove(new_cursor);
+            app.input_cursor = new_cursor;
         }
         KeyCode::Delete => {
+            if app.form_focus != 0 {
+                return;
+            }
             let cursor = app.input_cursor;
             if cursor < app.form_category_name.len() {
                 let new_cursor = next_char_boundary(&app.form_category_name, cursor);
@@ -293,6 +311,9 @@ pub fn handle_add_category_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Left => {
+            if app.form_focus != 0 {
+                return;
+            }
             if app.input_cursor > 0 {
                 let cursor = app.input_cursor;
                 let new_cursor = prev_char_boundary(&app.form_category_name, cursor);
@@ -300,6 +321,9 @@ pub fn handle_add_category_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Right => {
+            if app.form_focus != 0 {
+                return;
+            }
             let cursor = app.input_cursor;
             if cursor < app.form_category_name.len() {
                 let new_cursor = next_char_boundary(&app.form_category_name, cursor);
@@ -307,23 +331,27 @@ pub fn handle_add_category_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Home => {
-            app.input_cursor = 0;
+            if app.form_focus == 0 {
+                app.input_cursor = 0;
+            }
         }
         KeyCode::End => {
-            app.input_cursor = app.form_category_name.len();
+            if app.form_focus == 0 {
+                app.input_cursor = app.form_category_name.len();
+            }
         }
         KeyCode::Down => {
             if crate::ui::widgets::puede_navegar(app) {
                 let siguiente = (app.form_focus + 1) % 3; // campo + 2 botones
                 app.form_focus = siguiente;
-                app.input_cursor = 0;
+                colocar_cursor_categoria(app);
             }
         }
         KeyCode::Up => {
             if crate::ui::widgets::puede_navegar(app) {
                 let anterior = (app.form_focus + 3 - 1) % 3;
                 app.form_focus = anterior;
-                app.input_cursor = 0;
+                colocar_cursor_categoria(app);
             }
         }
         _ => {}
@@ -358,7 +386,7 @@ pub fn handle_edit_category_input(app: &mut App, key: KeyEvent) {
             // Avanzar al siguiente campo/botón.
             let siguiente = (app.form_focus + 1) % 3;
             app.form_focus = siguiente;
-            app.input_cursor = 0;
+            colocar_cursor_categoria(app);
         }
         KeyCode::Char(' ') if app.form_focus == 1 => {
             guardar_categoria(app, true);
@@ -372,20 +400,28 @@ pub fn handle_edit_category_input(app: &mut App, key: KeyEvent) {
             app.view = View::Categories;
             return;
         }
-        KeyCode::Char(c) if key.modifiers.is_empty() || key.modifiers == crossterm::event::KeyModifiers::SHIFT => {
+        KeyCode::Char(c)
+            if (key.modifiers.is_empty()
+                || key.modifiers == crossterm::event::KeyModifiers::SHIFT)
+                && app.form_focus == 0 =>
+        {
             let cursor = app.input_cursor;
             app.form_category_name.insert(cursor, c);
             app.input_cursor += c.len_utf8();
         }
         KeyCode::Backspace => {
-            if app.input_cursor > 0 {
-                let cursor = app.input_cursor;
-                let new_cursor = prev_char_boundary(&app.form_category_name, cursor);
-                app.form_category_name.remove(new_cursor);
-                app.input_cursor = new_cursor;
+            if app.form_focus != 0 || app.input_cursor == 0 {
+                return;
             }
+            let cursor = app.input_cursor;
+            let new_cursor = prev_char_boundary(&app.form_category_name, cursor);
+            app.form_category_name.remove(new_cursor);
+            app.input_cursor = new_cursor;
         }
         KeyCode::Delete => {
+            if app.form_focus != 0 {
+                return;
+            }
             let cursor = app.input_cursor;
             if cursor < app.form_category_name.len() {
                 let new_cursor = next_char_boundary(&app.form_category_name, cursor);
@@ -394,6 +430,9 @@ pub fn handle_edit_category_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Left => {
+            if app.form_focus != 0 {
+                return;
+            }
             if app.input_cursor > 0 {
                 let cursor = app.input_cursor;
                 let new_cursor = prev_char_boundary(&app.form_category_name, cursor);
@@ -401,6 +440,9 @@ pub fn handle_edit_category_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Right => {
+            if app.form_focus != 0 {
+                return;
+            }
             let cursor = app.input_cursor;
             if cursor < app.form_category_name.len() {
                 let new_cursor = next_char_boundary(&app.form_category_name, cursor);
@@ -408,23 +450,27 @@ pub fn handle_edit_category_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Home => {
-            app.input_cursor = 0;
+            if app.form_focus == 0 {
+                app.input_cursor = 0;
+            }
         }
         KeyCode::End => {
-            app.input_cursor = app.form_category_name.len();
+            if app.form_focus == 0 {
+                app.input_cursor = app.form_category_name.len();
+            }
         }
         KeyCode::Down => {
             if crate::ui::widgets::puede_navegar(app) {
                 let siguiente = (app.form_focus + 1) % 3; // campo + 2 botones
                 app.form_focus = siguiente;
-                app.input_cursor = 0;
+                colocar_cursor_categoria(app);
             }
         }
         KeyCode::Up => {
             if crate::ui::widgets::puede_navegar(app) {
                 let anterior = (app.form_focus + 3 - 1) % 3;
                 app.form_focus = anterior;
-                app.input_cursor = 0;
+                colocar_cursor_categoria(app);
             }
         }
         _ => {}

@@ -30,12 +30,14 @@ fn campo_en_foco_mut(app: &mut App) -> &mut String {
     }
 }
 
-/// Convierte un índice de carácter a su offset en bytes dentro del string.
-fn char_to_byte_offset(s: &str, char_idx: usize) -> usize {
-    s.char_indices()
-        .nth(char_idx)
-        .map(|(i, _)| i)
-        .unwrap_or(s.len())
+/// Coloca el cursor al final del campo enfocado (o en 0 si el foco es un botón).
+fn colocar_cursor_en_foco(app: &mut App) {
+    let cursor = if app.form_focus < 4 {
+        campo_en_foco(app).len()
+    } else {
+        0
+    };
+    app.input_cursor = cursor;
 }
 
 /// Retrocede al límite de carácter anterior desde un offset en bytes.
@@ -308,7 +310,7 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             // Avanzar al siguiente campo.
             let siguiente = (app.form_focus + 1) % 6; // 4 campos + 2 botones
             app.form_focus = siguiente;
-            app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
+            colocar_cursor_en_foco(app);
         }
         KeyCode::Char(' ') if app.form_focus == 4 => {
             enviar_formulario(app, es_edicion);
@@ -322,9 +324,16 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
         KeyCode::Char(c)
             if key.modifiers.is_empty() || key.modifiers == KeyModifiers::SHIFT =>
         {
-            if app.form_focus == 2 {
-                // Campo de categoría es desplegable: no escribir texto.
+            if app.form_focus == 2 || app.form_focus >= 4 {
+                // Categoría es desplegable y los botones no son editables.
                 return;
+            }
+            if app.form_focus == 3 {
+                let campo = campo_en_foco(app);
+                let es_signo_valido = c == '-' && app.input_cursor == 0 && !campo.contains('-');
+                if !c.is_ascii_digit() && !es_signo_valido {
+                    return;
+                }
             }
             let cursor = app.input_cursor;
             campo_en_foco_mut(app).insert(cursor, c);
@@ -333,15 +342,10 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
         KeyCode::BackTab => {
             let anterior = (app.form_focus + 6 - 1) % 6;
             app.form_focus = anterior;
-            app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
-        }
-        KeyCode::Char(c) if key.modifiers == KeyModifiers::NONE => {
-            let cursor = app.input_cursor;
-            campo_en_foco_mut(app).insert(cursor, c);
-            app.input_cursor += c.len_utf8();
+            colocar_cursor_en_foco(app);
         }
         KeyCode::Backspace => {
-            if app.form_focus == 2 {
+            if app.form_focus == 2 || app.form_focus >= 4 {
                 return;
             }
             if app.input_cursor > 0 {
@@ -354,6 +358,9 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Delete => {
+            if app.form_focus == 2 || app.form_focus >= 4 {
+                return;
+            }
             let cursor = app.input_cursor;
             let campo = campo_en_foco(app);
             if cursor < campo.len() {
@@ -364,6 +371,9 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Left => {
+            if app.form_focus >= 4 {
+                return;
+            }
             if app.form_focus != 2 {
                 if app.input_cursor > 0 {
                     let cursor = app.input_cursor;
@@ -385,6 +395,9 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Right => {
+            if app.form_focus >= 4 {
+                return;
+            }
             if app.form_focus != 2 {
                 let cursor = app.input_cursor;
                 let campo = campo_en_foco(app);
@@ -405,20 +418,26 @@ pub fn handle_form_input(app: &mut App, key: KeyEvent) {
             if crate::ui::widgets::puede_navegar(app) {
                 let siguiente = (app.form_focus + 1) % 6; // 4 campos + 2 botones
                 app.form_focus = siguiente;
-                app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
+                colocar_cursor_en_foco(app);
             }
         }
         KeyCode::Up => {
             if crate::ui::widgets::puede_navegar(app) {
                 let anterior = (app.form_focus + 6 - 1) % 6;
                 app.form_focus = anterior;
-                app.input_cursor = char_to_byte_offset(campo_en_foco(app), 0);
+                colocar_cursor_en_foco(app);
             }
         }
         KeyCode::Home => {
+            if app.form_focus >= 4 || app.form_focus == 2 {
+                return;
+            }
             app.input_cursor = 0;
         }
         KeyCode::End => {
+            if app.form_focus >= 4 || app.form_focus == 2 {
+                return;
+            }
             let campo = campo_en_foco(app);
             app.input_cursor = campo.len();
         }

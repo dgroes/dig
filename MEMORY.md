@@ -12,10 +12,12 @@ Estado: UI Ratatui completa, formulario corregido, categorías con category_id i
 - `src/ui/movements.rs`: tecla `c` abre categorías. Muestra nombre de categoría resuelto desde category_id. Encabezado responsivo: empaqueta en filas (grid) `Total`, `Movimientos`, `Presupuesto` (suma budgets del año/mes actual) y `Gastado $X (P%)` (gastos negativos del mes actual); en rojo si supera el presupuesto. La altura de la cabecera se calcula según filas necesarias.
 - `src/ui/help.rs`: documentación de teclas de categorías y formularios (incluye navegación con ↑↓).
 - `src/ui/confirm_delete.rs`, `src/ui/mod.rs`: manejan DeleteTarget::Category.
+- `src/ui/budgets.rs` / `src/budget.rs`: presupuesto sin día (`Budget { year, month, amount }`, `add(year, month, amount)`). Tecla `a` abre `View::AddBudget` (Mes YYYY-MM + Monto, botones GUARDAR/CANCELAR, Tab/↑↓/Ctrl+S/Esc); reutiliza `form_date`, `form_amount`, `form_focus`, `input_cursor`. Valida mes YYYY-MM (añade `-01` para `NaiveDate`) y monto > 0; lista muestra `YYYY-MM`. JSON antiguo con `day` se ignora al leer y se reescribe sin `day` al guardar.
 
 ## Errores a evitar
 - Nunca llamar a `category::delete` desde funciones `render_*`: borra la categoría al renderizar. Para comprobar uso, contar `app.movements` por `category_id` (solo lectura). El borrado real va solo en el handler de confirmación.
 - `render_header` dibuja título/estado en la fila interior `top()+1`; con cabecera de alto 3 esa es la única fila interior. Para stats/info extra usar cabecera `Length(4)` y dibujar en `top()+2` dentro del borde (nunca encima de la fila del título ni del borde inferior).
+- Al cambiar de campo con Tab/↑↓, colocar `input_cursor` al final del campo destino (`len()` en bytes), no en 0 (provocaba inserciones al inicio: "thelado"). Teclas de edición solo deben actuar si el foco está en un campo de texto, no en botones/desplegable.
 
 ## Cómo funciona el cooldown
 - `accept_key(code)`: rechaza la misma tecla si se presionó hace <120ms.
